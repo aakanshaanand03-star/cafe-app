@@ -58,6 +58,18 @@
  ],
  "items": [
   {
+   "id": "f51e0660-1715-4e1a-90fe-5eca801f005a",
+   "category_id": "b6fbe7d2-ca3d-49ff-a1ed-a84364b55c8e",
+   "name": "Paneer Tikka Burger",
+   "description": "Smoky tandoor-charred paneer, crisp lettuce, tomato, red onion and house mint mayo on a toasted brioche bun",
+   "price": 220.0,
+   "image_url": "/images/paneer-tikka-burger.jpg",
+   "is_veg": true,
+   "is_bestseller": true,
+   "is_available": true,
+   "sort_order": 0
+  },
+  {
    "id": "81e18793-ee64-4f3e-8dcf-a6259673eb8e",
    "category_id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
    "name": "Cappuccino",

@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { RotateCcw } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
+import { useCart } from "@/lib/cart";
+import { whatsappOrderLink } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/CartDrawer";
 
 export type Showcase = {
+  /** Menu item id, so the cart and WhatsApp order use the real menu entry. */
+  itemId: string;
+  /** Photo shown in the cart. */
+  image: string;
   /** Video path without extension; a .webm and an .mp4 version must exist. */
   video: string;
   /** First frame (shown before playing). */
@@ -39,6 +46,9 @@ export function DishShowcase({ dish, index, id, intro, introDuration = 2200 }: P
   const section = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [stage, setStage] = useState<Stage>(intro ? "intro" : "playing");
+  const cart = useCart();
+  const inCart = cart.items.find((i) => i.id === dish.itemId)?.qty ?? 0;
+  const name = `${dish.title} ${dish.accent}`;
 
   const play = useCallback(() => {
     const v = video.current;
@@ -152,11 +162,20 @@ export function DishShowcase({ dish, index, id, intro, introDuration = 2200 }: P
                 </span>
               </div>,
               <div key="cta" className="mt-6 flex flex-wrap gap-3">
-                <a href="#menu" className="rounded-full bg-honey px-6 py-3 text-sm font-medium text-espresso transition-transform hover:scale-105">
-                  Add to my order
-                </a>
-                <a href="#menu" className="rounded-full border border-latte/30 px-6 py-3 text-sm text-cream transition-colors hover:border-honey hover:text-honey">
-                  Order now
+                <button
+                  onClick={() => cart.add({ id: dish.itemId, name, price: dish.price, isVeg: dish.isVeg, image: dish.image })}
+                  className="flex items-center gap-2 rounded-full bg-honey px-6 py-3 text-sm font-medium text-espresso transition-transform hover:scale-105 active:scale-95"
+                >
+                  {inCart > 0 && <Check className="h-4 w-4" />}
+                  {inCart > 0 ? `In cart (${inCart}) · Add more` : "Add to my cart"}
+                </button>
+                <a
+                  href={whatsappOrderLink(cart.cafe.phone, cart.cafe.name, [{ name, price: dish.price, qty: 1 }])}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-full border border-latte/30 px-6 py-3 text-sm text-cream transition-colors hover:border-[#25D366] hover:text-[#25D366]"
+                >
+                  <WhatsAppIcon className="h-4 w-4" /> Order now
                 </a>
                 <button
                   onClick={play}

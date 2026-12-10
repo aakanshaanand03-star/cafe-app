@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { useCart } from "@/lib/cart";
 import { ShoppingBag } from "lucide-react";
 
 const links = [
@@ -15,6 +16,7 @@ export function Navbar({ name }: { name: string }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => setSolid(y > 40));
+  const { count, setOpen, addedTick } = useCart();
 
   return (
     <motion.header
@@ -36,9 +38,29 @@ export function Navbar({ name }: { name: string }) {
             </li>
           ))}
         </ul>
-        <a href="#menu" aria-label="Your order" className="rounded-full border border-latte/20 p-2 text-latte transition-colors hover:border-honey hover:text-honey">
+        <motion.button
+          key={addedTick}
+          onClick={() => setOpen(true)}
+          aria-label={`Open cart, ${count} item${count === 1 ? "" : "s"}`}
+          animate={addedTick ? { scale: [1, 1.3, 0.9, 1.1, 1] } : undefined}
+          transition={{ duration: 0.6 }}
+          className="relative flex items-center gap-2 rounded-full border border-latte/20 px-3 py-2 text-latte transition-colors hover:border-honey hover:text-honey"
+        >
           <ShoppingBag className="h-4 w-4" />
-        </a>
+          <span className="hidden text-xs tracking-[0.2em] uppercase sm:inline">Cart</span>
+          <AnimatePresence>
+            {count > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-honey px-1 text-[11px] font-semibold text-espresso"
+              >
+                {count}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
       </nav>
     </motion.header>
   );

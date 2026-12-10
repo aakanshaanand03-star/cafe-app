@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    // Food and ambience photos are served and resized by Cloudinary.
+    loader: "custom",
+    loaderFile: "./src/lib/cloudinary-loader.ts",
+  },
   turbopack: {
     rules: {
       "*.css": {

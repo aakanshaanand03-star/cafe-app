@@ -1,0 +1,267 @@
+{
+ "cafe": {
+  "id": "eed4cd2e-6e55-4db8-92b7-006974e7bf91",
+  "slug": "brew-and-bloom",
+  "name": "Brew & Bloom",
+  "tagline": "Slow coffee. Warm corners. Good company.",
+  "description": "A cozy neighbourhood cafe in the heart of Bhopal: hand-brewed coffee, kulhad chai, fresh bakes and a sunlit reading nook. Perfect for study sessions, first dates and long conversations.",
+  "address": "Arera Colony, Bhopal, Madhya Pradesh",
+  "city": "Bhopal",
+  "latitude": 23.2156,
+  "longitude": 77.4304,
+  "phone": "+91 90000 00000",
+  "instagram": "brewandbloom.demo",
+  "opens_at": "09:00:00",
+  "closes_at": "23:00:00",
+  "hero_image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/interior.webp",
+  "gallery_urls": [
+   "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/interior.webp",
+   "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/barista.webp",
+   "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/rooftop.webp",
+   "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/reading-nook.webp"
+  ],
+  "tags": [
+   "Free Wi-Fi",
+   "Study friendly",
+   "Pet friendly",
+   "Rooftop seating",
+   "UPI accepted"
+  ],
+  "rating": 4.7,
+  "created_at": "2026-12-10T19:27:01.696409+00:00"
+ },
+ "categories": [
+  {
+   "id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
+   "name": "Coffee",
+   "emoji": "☕",
+   "sort_order": 1
+  },
+  {
+   "id": "c80d340f-bae1-431a-a011-631ec0b8c30b",
+   "name": "Tea & More",
+   "emoji": "🍵",
+   "sort_order": 2
+  },
+  {
+   "id": "b6fbe7d2-ca3d-49ff-a1ed-a84364b55c8e",
+   "name": "Bites",
+   "emoji": "🥪",
+   "sort_order": 3
+  },
+  {
+   "id": "e573a6a5-e35f-4c99-8b66-07434af562da",
+   "name": "Desserts",
+   "emoji": "🍰",
+   "sort_order": 4
+  }
+ ],
+ "items": [
+  {
+   "id": "81e18793-ee64-4f3e-8dcf-a6259673eb8e",
+   "category_id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
+   "name": "Cappuccino",
+   "description": "Velvety espresso with a thick cloud of steamed milk foam",
+   "price": 160.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/cappuccino.webp",
+   "is_veg": true,
+   "is_bestseller": true,
+   "is_available": true,
+   "sort_order": 1
+  },
+  {
+   "id": "8906a4fa-6c59-426c-b5e5-0fb978a0275d",
+   "category_id": "c80d340f-bae1-431a-a011-631ec0b8c30b",
+   "name": "Kulhad Masala Chai",
+   "description": "Slow-boiled ginger-cardamom chai served in clay",
+   "price": 60.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/kulhad-masala-chai.webp",
+   "is_veg": true,
+   "is_bestseller": true,
+   "is_available": true,
+   "sort_order": 1
+  },
+  {
+   "id": "d4c434ce-25b2-4add-9aca-5a39ef328730",
+   "category_id": "e573a6a5-e35f-4c99-8b66-07434af562da",
+   "name": "Blueberry Cheesecake",
+   "description": "Baked New York cheesecake with blueberry compote",
+   "price": 240.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/blueberry-cheesecake.webp",
+   "is_veg": true,
+   "is_bestseller": true,
+   "is_available": true,
+   "sort_order": 1
+  },
+  {
+   "id": "8e93cf84-9cf1-41ff-830b-9c844c46b3b8",
+   "category_id": "b6fbe7d2-ca3d-49ff-a1ed-a84364b55c8e",
+   "name": "Indori Poha Bowl",
+   "description": "Fluffy poha with sev, pomegranate and a squeeze of lime",
+   "price": 90.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/indori-poha-bowl.webp",
+   "is_veg": true,
+   "is_bestseller": true,
+   "is_available": true,
+   "sort_order": 1
+  },
+  {
+   "id": "0195f966-00eb-4966-9325-10071657d37b",
+   "category_id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
+   "name": "Café Latte",
+   "description": "Smooth espresso, silky milk, a gentle latte-art heart",
+   "price": 170.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/cafe-latte.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 2
+  },
+  {
+   "id": "6ebb6afa-9435-4912-9f69-7664d8231947",
+   "category_id": "b6fbe7d2-ca3d-49ff-a1ed-a84364b55c8e",
+   "name": "Paneer Tikka Sandwich",
+   "description": "Smoky paneer tikka, mint mayo, grilled sourdough",
+   "price": 180.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/paneer-tikka-sandwich.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 2
+  },
+  {
+   "id": "0cf4569f-9293-48a5-87dd-03bd2f872a3d",
+   "category_id": "e573a6a5-e35f-4c99-8b66-07434af562da",
+   "name": "Brownie Sundae",
+   "description": "Warm fudge brownie, vanilla ice cream, hot chocolate sauce",
+   "price": 190.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/brownie-sundae.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 2
+  },
+  {
+   "id": "739b876a-e2e4-4b9a-9b82-05b0108265f8",
+   "category_id": "c80d340f-bae1-431a-a011-631ec0b8c30b",
+   "name": "Matcha Latte",
+   "description": "Ceremonial-grade matcha whisked with oat milk",
+   "price": 220.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/matcha-latte.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 2
+  },
+  {
+   "id": "1f03fe28-9c07-46b9-beee-0b6e50ab29f5",
+   "category_id": "e573a6a5-e35f-4c99-8b66-07434af562da",
+   "name": "Banoffee Jar",
+   "description": "Biscuit crumble, caramel, banana and whipped cream",
+   "price": 210.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/banoffee-jar.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 3
+  },
+  {
+   "id": "4f16549f-e2a7-4494-a078-6a63f48a4102",
+   "category_id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
+   "name": "Hazelnut Cold Coffee",
+   "description": "Our signature chilled blend with roasted hazelnut",
+   "price": 190.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/hazelnut-cold-coffee.webp",
+   "is_veg": true,
+   "is_bestseller": true,
+   "is_available": true,
+   "sort_order": 3
+  },
+  {
+   "id": "c270164e-fc02-455f-bcef-182848322e48",
+   "category_id": "c80d340f-bae1-431a-a011-631ec0b8c30b",
+   "name": "Belgian Hot Chocolate",
+   "description": "Rich dark chocolate, topped with marshmallows",
+   "price": 180.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/belgian-hot-chocolate.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 3
+  },
+  {
+   "id": "6ae6864a-18e2-4098-b578-ba893ce392f6",
+   "category_id": "b6fbe7d2-ca3d-49ff-a1ed-a84364b55c8e",
+   "name": "Chicken Pesto Sandwich",
+   "description": "Grilled chicken, basil pesto, sun-dried tomatoes",
+   "price": 220.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/chicken-pesto-sandwich.webp",
+   "is_veg": false,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 3
+  },
+  {
+   "id": "0c8c37f2-6806-4132-a631-d0468c05e56a",
+   "category_id": "b6fbe7d2-ca3d-49ff-a1ed-a84364b55c8e",
+   "name": "Peri Peri Fries",
+   "description": "Crispy fries tossed in our fiery peri peri spice",
+   "price": 140.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/peri-peri-fries.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 4
+  },
+  {
+   "id": "a3d86e85-3c38-4605-824c-de209a3eed25",
+   "category_id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
+   "name": "Vietnamese Iced Coffee",
+   "description": "Bold drip coffee over condensed milk and ice",
+   "price": 210.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/vietnamese-iced-coffee.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 4
+  },
+  {
+   "id": "b230509a-448a-4f27-bb38-93f26fb4f738",
+   "category_id": "b3d0ad9e-82ed-4078-880c-0938ef32a9e4",
+   "name": "Espresso",
+   "description": "A short, intense double shot of our house roast",
+   "price": 120.0,
+   "image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/menu/espresso.webp",
+   "is_veg": true,
+   "is_bestseller": false,
+   "is_available": true,
+   "sort_order": 5
+  }
+ ],
+ "offers": [
+  {
+   "id": "a095f6a1-fa68-4cc7-b309-660ab10eab26",
+   "title": "Student Saturdays",
+   "description": "15% off your whole bill every Saturday. Just show your college ID.",
+   "badge": "15% OFF",
+   "code": "STUDENT15",
+   "valid_until": "2027-02-08"
+  },
+  {
+   "id": "c6fb97fc-b50b-4009-9c4a-e713c93dae50",
+   "title": "Happy Hours, 3–6 PM",
+   "description": "Buy one, get one free on all cold coffees on weekdays.",
+   "badge": "BOGO",
+   "code": "HAPPY3TO6",
+   "valid_until": "2027-01-09"
+  },
+  {
+   "id": "da34f67c-745f-46ca-aa6c-a9a9955b913d",
+   "title": "Sunset Combo",
+   "description": "Kulhad chai + Indori poha bowl for just ₹129.",
+   "badge": "₹129",
+   "code": "SUNSET129",
+   "valid_until": "2027-01-24"
+  }
+ ]
+}

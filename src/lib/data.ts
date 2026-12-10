@@ -1,0 +1,47 @@
+import { cacheLife } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
+import demoData from "./demo-data.json";
+import type { CafeData } from "./types";
+
+const CAFE_SLUG = "brew-and-bloom";
+
+/**
+ * Loads the cafe, menu and offers from Supabase.
+ * Cached for a few minutes so the site stays fast, while menu edits still show up quickly.
+ * Falls back to the bundled demo data if Supabase is not configured or unreachable.
+ */
+export async function getCafeData(): Promise<CafeData> {
+  "use cache";
+  cacheLife("minutes");
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return demoData as CafeData;
+
+  try {
+    const supabase = createClient(url, key, { auth: { persistSession: false } });
+    const { data: cafe, error } = await supabase.from("cafes").select("*").eq("slug", CAFE_SLUG).single();
+    if (error || !cafe) throw error ?? new Error("Cafe not found");
+
+    const [categories, items, offers] = await Promise.all([
+      supabase.from("menu_categories").select("id,name,emoji,sort_order").eq("cafe_id", cafe.id).order("sort_order"),
+      supabase
+        .from("menu_items")
+        .select("id,category_id,name,description,price,image_url,is_veg,is_bestseller,is_available,sort_order")
+        .eq("cafe_id", cafe.id)
+        .order("sort_order"),
+      supabase.from("offers").select("id,title,description,badge,code,valid_until").eq("cafe_id", cafe.id).order("created_at"),
+    ]);
+    if (categories.error || items.error || offers.error) throw categories.error ?? items.error ?? offers.error;
+
+    return {
+      cafe,
+      categories: categories.data,
+      items: items.data.map((i) => ({ ...i, price: Number(i.price) })),
+      offers: offers.data,
+    };
+  } catch (err) {
+    console.error("Falling back to demo data:", err);
+    return demoData as CafeData;
+  }
+}

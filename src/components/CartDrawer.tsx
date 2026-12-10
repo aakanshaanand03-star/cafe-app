@@ -125,8 +125,11 @@ export function CartDrawer() {
                   rel="noopener noreferrer"
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3.5 font-medium text-black transition-transform hover:scale-[1.02]"
                 >
-                  <WhatsAppIcon /> Order on WhatsApp
+                  <WhatsAppIcon /> Order now · {formatPrice(total)}
                 </a>
+                <p className="mt-2 text-center text-xs text-latte/50">
+                  Sends all {count} item{count > 1 ? "s" : ""} in your cart to the cafe on WhatsApp
+                </p>
                 <button onClick={clear} className="mt-3 w-full text-center text-xs text-latte/50 hover:text-latte">
                   Clear cart
                 </button>

@@ -22,15 +22,24 @@ export type Showcase = {
   /** Photo shown in the cart. */
   image: string;
   media: ShowcaseMedia;
+  /**
+   * On phones: "large" for footage with lots of empty black around the dish (the burger),
+   * "fit" for photos where the dish fills the frame, so it stays inside the screen.
+   */
+  phoneSize: "large" | "fit";
 };
 
 /**
  * Categories with a hand-made assembly animation, and the dish each one shows.
  * Others use their cover photo and their first bestseller.
  */
-const ANIMATED: Record<string, { item: string; title: string; accent: string; video: string; image?: string }> = {
+const ANIMATED: Record<
+  string,
+  { item: string; title: string; accent: string; video: string; image?: string; large?: boolean }
+> = {
   burgers: {
     item: "Paneer Tikka Burger",
+    large: true,
     title: "Paneer Tikka",
     accent: "Burger",
     video: "/videos/burger",
@@ -47,7 +56,7 @@ const ANIMATED: Record<string, { item: string; title: string; accent: string; vi
     title: "Farmhouse",
     accent: "Pizza",
     video: "/videos/pizza",
-    image: "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/stages/pizza-3.webp",
+    image: "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/stages/pizza-3b.webp",
   },
 };
 
@@ -88,5 +97,6 @@ export function showcaseFor(category: MenuCategory, items: MenuItem[], eyebrow?:
           poster: `${animated.video}-start.jpg`,
         }
       : { kind: "image", src: cover },
+    phoneSize: animated?.large ? "large" : "fit",
   };
 }

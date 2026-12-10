@@ -93,7 +93,7 @@ export function DishShowcase({ dish, id, intro, introDuration = 2200, children }
           scale: stage === "intro" ? 1.04 : 1,
         }}
         transition={{ duration: 1, ease }}
-        className="feather absolute top-[38%] left-1/2 w-[165vw] -translate-x-1/2 -translate-y-1/2 md:top-[54%] md:left-[61%] md:w-[min(68vw,calc(66svh*16/9))]"
+        className={`feather absolute top-[38%] left-1/2 ${dish.phoneSize === "large" ? "w-[165vw]" : "w-[108vw]"} -translate-x-1/2 -translate-y-1/2 md:top-[54%] md:left-[61%] md:w-[min(68vw,calc(66svh*16/9))]`}
       >
         {dish.media.kind === "video" ? (
           <video

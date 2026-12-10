@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /** The cafe name flashing in letter by letter with a warm glow. */
-export function CafeIntro({ name, city }: { name: string; city: string | null }) {
+export function CafeIntro({ name, city, tagline }: { name: string; city: string | null; tagline: string | null }) {
   const [first, second] = name.split(" & ");
   const letters = (word: string, offset: number, accent = false) =>
     word.split("").map((ch, i) => (
@@ -33,7 +33,7 @@ export function CafeIntro({ name, city }: { name: string; city: string | null })
       <motion.h1
         animate={{ textShadow: ["0 0 0px rgba(230,173,92,0)", "0 0 40px rgba(230,173,92,0.55)", "0 0 12px rgba(230,173,92,0.15)"] }}
         transition={{ duration: 1.6, delay: 0.9 }}
-        className="mt-4 font-display text-[clamp(3.2rem,11vw,9rem)] leading-none font-semibold text-foam"
+        className="mt-4 font-display text-[clamp(2.2rem,10vw,9rem)] leading-none font-semibold whitespace-nowrap text-foam"
       >
         {letters(first, 0)}
         {second && (
@@ -47,9 +47,9 @@ export function CafeIntro({ name, city }: { name: string; city: string | null })
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1, delay: 1.2 }}
-        className="mt-5 text-sm tracking-[0.3em] text-latte/70 uppercase"
+        className="mt-5 font-display text-lg text-latte/85 italic md:text-2xl"
       >
-        Slow coffee · Warm corners
+        {tagline}
       </motion.p>
     </div>
   );

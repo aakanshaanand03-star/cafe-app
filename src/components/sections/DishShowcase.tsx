@@ -18,6 +18,8 @@ export type Showcase = {
 
 type Stage = "intro" | "playing" | "done";
 const ease = [0.22, 1, 0.36, 1] as const;
+/** The dish assembles faster than the raw video for a snappier feel. */
+const PLAYBACK_SPEED = 1.7;
 
 type Props = {
   dish: Showcase;
@@ -47,6 +49,7 @@ export function DishShowcase({ dish, index, id, intro, introDuration = 2200 }: P
       return;
     }
     v.currentTime = 0;
+    v.playbackRate = PLAYBACK_SPEED;
     setStage("playing");
     // If the browser blocks autoplay, jump straight to the finished dish.
     v.play().catch(() => {

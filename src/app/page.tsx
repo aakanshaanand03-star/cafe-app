@@ -20,7 +20,7 @@ export default async function Home() {
   return (
     <main className="bg-black">
       <Navbar name={cafe.name} />
-      <DishShowcase id="top" dish={showcases[0]} index={0} intro={<CafeIntro name={cafe.name} city={cafe.city} />} introDuration={2600} />
+      <DishShowcase id="top" dish={showcases[0]} index={0} intro={<CafeIntro name={cafe.name} city={cafe.city} tagline={cafe.tagline} />} introDuration={2600} />
       <div className="h-screen" />
     </main>
   );

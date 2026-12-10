@@ -18,13 +18,24 @@ export type Cafe = {
   rating: number | null;
 };
 
-export type MenuCategory = { id: string; name: string; emoji: string | null; sort_order: number };
+export type MenuCategory = {
+  id: string;
+  /** URL-friendly name, e.g. "momos" for /menu/momos. */
+  slug: string;
+  name: string;
+  emoji: string | null;
+  description: string | null;
+  image_url: string | null;
+  sort_order: number;
+};
 
 export type MenuItem = {
   id: string;
   category_id: string;
   name: string;
   description: string | null;
+  /** Optional group inside a category, e.g. "Hot Coffee" or "Steamed". */
+  subcategory: string | null;
   price: number;
   image_url: string | null;
   is_veg: boolean;

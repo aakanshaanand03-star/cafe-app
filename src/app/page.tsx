@@ -1,48 +1,43 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { getCafeData } from "@/lib/data";
-import { CartProvider } from "@/lib/cart";
-import { Navbar } from "@/components/Navbar";
+import { HOME_SIGNATURES, showcaseFor, type Showcase } from "@/lib/showcases";
 import { CafeIntro } from "@/components/CafeIntro";
-import { CartDrawer, CartToast } from "@/components/CartDrawer";
-import { DishShowcase, type Showcase } from "@/components/sections/DishShowcase";
+import { SignatureSlides } from "@/components/sections/SignatureSlides";
+import { CategoryGrid } from "@/components/menu/CategoryGrid";
 
 export default async function Home() {
-  const { cafe, items } = await getCafeData();
+  const { cafe, categories, items } = await getCafeData();
 
-  const burger = items.find((i) => i.name === "Paneer Tikka Burger");
-  const showcases: Showcase[] = burger
-    ? [
-        {
-          itemId: burger.id,
-          image: burger.image_url ?? "/images/paneer-tikka-burger.jpg",
-          video: "/videos/burger",
-          poster: "/videos/burger-start.jpg",
-          title: "Paneer Tikka",
-          accent: "Burger",
-          description: "Smoky tandoor-charred paneer, crisp lettuce, tomato, red onion and our house mint mayo, stacked on a toasted brioche bun.",
-          price: burger.price,
-          isVeg: burger.is_veg,
-        },
-      ]
-    : [];
+  const signatures = HOME_SIGNATURES.map((slug, i) => {
+    const category = categories.find((c) => c.slug === slug);
+    return category && showcaseFor(category, items, `${String(i + 1).padStart(2, "0")} · Signature`);
+  }).filter((s): s is Showcase => Boolean(s));
 
   return (
-    <CartProvider cafe={{ name: cafe.name, phone: cafe.phone }}>
-      <main className="bg-black">
-        <Navbar name={cafe.name} />
-        {showcases.map((dish, i) => (
-          <DishShowcase
-            key={dish.itemId}
-            id={i === 0 ? "top" : undefined}
-            dish={dish}
-            index={i}
-            intro={i === 0 ? <CafeIntro name={cafe.name} city={cafe.city} tagline={cafe.tagline} /> : undefined}
-            introDuration={2600}
-          />
-        ))}
-        <div className="h-screen" />
-      </main>
-      <CartDrawer />
-      <CartToast />
-    </CartProvider>
+    <main>
+      <SignatureSlides
+        dishes={signatures}
+        intro={<CafeIntro name={cafe.name} city={cafe.city} tagline={cafe.tagline} />}
+      />
+
+      <section id="menu" className="mx-auto max-w-7xl px-6 py-24">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">The menu</p>
+            <h2 className="mt-3 font-display text-4xl font-semibold text-foam md:text-5xl">
+              Something for <span className="text-honey italic">every craving</span>
+            </h2>
+          </div>
+          <Link
+            href="/menu"
+            className="flex items-center gap-2 rounded-full border border-latte/20 px-5 py-2.5 text-sm text-latte transition-colors hover:border-honey hover:text-honey"
+          >
+            Full menu <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <CategoryGrid categories={categories} items={items} />
+      </section>
+    </main>
   );
 }

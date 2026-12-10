@@ -5,6 +5,13 @@ import type { CafeData } from "./types";
 
 const CAFE_SLUG = "brew-and-bloom";
 
+export const slugify = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 /**
  * Loads the cafe, menu and offers from Supabase.
  * Cached for a few minutes so the site stays fast, while menu edits still show up quickly.
@@ -19,24 +26,36 @@ export async function getCafeData(): Promise<CafeData> {
   if (!url || !key) return demoData as CafeData;
 
   try {
-    const supabase = createClient(url, key, { auth: { persistSession: false } });
+    const supabase = createClient(url, key, {
+      auth: { persistSession: false },
+    });
     const { data: cafe, error } = await supabase.from("cafes").select("*").eq("slug", CAFE_SLUG).single();
     if (error || !cafe) throw error ?? new Error("Cafe not found");
 
     const [categories, items, offers] = await Promise.all([
-      supabase.from("menu_categories").select("id,name,emoji,sort_order").eq("cafe_id", cafe.id).order("sort_order"),
       supabase
-        .from("menu_items")
-        .select("id,category_id,name,description,price,image_url,is_veg,is_bestseller,is_available,sort_order")
+        .from("menu_categories")
+        .select("id,name,emoji,description,image_url,sort_order")
         .eq("cafe_id", cafe.id)
         .order("sort_order"),
-      supabase.from("offers").select("id,title,description,badge,code,valid_until").eq("cafe_id", cafe.id).order("created_at"),
+      supabase
+        .from("menu_items")
+        .select(
+          "id,category_id,subcategory,name,description,price,image_url,is_veg,is_bestseller,is_available,sort_order",
+        )
+        .eq("cafe_id", cafe.id)
+        .order("sort_order"),
+      supabase
+        .from("offers")
+        .select("id,title,description,badge,code,valid_until")
+        .eq("cafe_id", cafe.id)
+        .order("created_at"),
     ]);
     if (categories.error || items.error || offers.error) throw categories.error ?? items.error ?? offers.error;
 
     return {
       cafe,
-      categories: categories.data,
+      categories: categories.data.map((c) => ({ ...c, slug: slugify(c.name) })),
       items: items.data.map((i) => ({ ...i, price: Number(i.price) })),
       offers: offers.data,
     };

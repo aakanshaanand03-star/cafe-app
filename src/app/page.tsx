@@ -5,9 +5,13 @@ import { HOME_SIGNATURES, showcaseFor, type Showcase } from "@/lib/showcases";
 import { CafeIntro } from "@/components/CafeIntro";
 import { SignatureSlides } from "@/components/sections/SignatureSlides";
 import { CategoryGrid } from "@/components/menu/CategoryGrid";
+import { Offers } from "@/components/sections/Offers";
+import { Story } from "@/components/sections/Story";
+import { Visit } from "@/components/sections/Visit";
+import { Reveal } from "@/components/Reveal";
 
 export default async function Home() {
-  const { cafe, categories, items } = await getCafeData();
+  const { cafe, categories, items, offers } = await getCafeData();
 
   const signatures = HOME_SIGNATURES.map((slug, i) => {
     const category = categories.find((c) => c.slug === slug);
@@ -21,7 +25,7 @@ export default async function Home() {
         intro={<CafeIntro name={cafe.name} city={cafe.city} tagline={cafe.tagline} />}
       />
 
-      <section id="menu" className="mx-auto max-w-7xl px-6 py-24">
+      <section id="menu" className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">The menu</p>
@@ -37,6 +41,26 @@ export default async function Home() {
           </Link>
         </div>
         <CategoryGrid categories={categories} items={items} />
+      </section>
+
+      {offers.length > 0 && (
+        <section id="offers" className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
+          <Reveal className="mb-10">
+            <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">Today&apos;s offers</p>
+            <h2 className="mt-3 font-display text-4xl font-semibold text-foam md:text-5xl">
+              Little <span className="text-honey italic">treats</span>, just for you
+            </h2>
+          </Reveal>
+          <Offers offers={offers} />
+        </section>
+      )}
+
+      <section id="story" className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
+        <Story cafe={cafe} dishCount={items.length} />
+      </section>
+
+      <section id="visit" className="scroll-mt-20 mx-auto max-w-7xl px-6 pt-12 pb-24">
+        <Visit cafe={cafe} />
       </section>
     </main>
   );

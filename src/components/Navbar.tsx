@@ -26,6 +26,19 @@ export function Navbar({ name }: { name: string }) {
         <Link href="/" className="font-display text-base font-semibold tracking-[0.2em] text-foam uppercase sm:text-lg">
           {name}
         </Link>
+        <ul className="hidden gap-7 text-xs tracking-[0.25em] text-latte/80 uppercase lg:flex">
+          {[
+            ["/#offers", "Offers"],
+            ["/#story", "Our story"],
+            ["/#visit", "Visit"],
+          ].map(([href, label]) => (
+            <li key={href}>
+              <Link href={href} className="transition-colors hover:text-honey">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/menu"

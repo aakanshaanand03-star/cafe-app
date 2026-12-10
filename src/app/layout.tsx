@@ -5,6 +5,7 @@ import "./globals.css";
 import { getCafeData } from "@/lib/data";
 import { CartProvider } from "@/lib/cart";
 import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 import { CartDrawer, CartToast } from "@/components/CartDrawer";
 
 export const metadata: Metadata = {
@@ -18,13 +19,14 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { cafe } = await getCafeData();
+  const { cafe, categories } = await getCafeData();
   return (
     <html lang="en" className="h-full antialiased">
       <body className="grain min-h-full bg-black">
         <CartProvider cafe={{ name: cafe.name, phone: cafe.phone }}>
           <Navbar name={cafe.name} />
           {children}
+          <Footer cafe={cafe} categories={categories} />
           <CartDrawer />
           <CartToast />
         </CartProvider>

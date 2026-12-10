@@ -17,3 +17,8 @@ export function whatsappOrderLink(phone: string | null, cafeName: string, lines:
   ].join("\n");
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
+
+/** A wa.me link with any message, e.g. to claim an offer or reserve a table. */
+export function whatsappLink(phone: string | null, message: string) {
+  return `https://wa.me/${(phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+}

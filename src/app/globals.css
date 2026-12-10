@@ -21,14 +21,27 @@
   --animate-flicker: flicker 4s ease-in-out infinite;
 
   @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
   }
   @keyframes flicker {
-    0%, 100% { opacity: 1; }
-    45% { opacity: 0.85; }
-    50% { opacity: 0.95; }
-    55% { opacity: 0.8; }
+    0%,
+    100% {
+      opacity: 1;
+    }
+    45% {
+      opacity: 0.85;
+    }
+    50% {
+      opacity: 0.95;
+    }
+    55% {
+      opacity: 0.8;
+    }
   }
 }
 
@@ -38,9 +51,16 @@ html {
 }
 
 /* Lenis smooth scrolling */
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: hidden; }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
 
 body {
   background: var(--color-espresso);
@@ -49,7 +69,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-::selection { background: var(--color-caramel); color: var(--color-espresso); }
+::selection {
+  background: var(--color-caramel);
+  color: var(--color-espresso);
+}
 
 /* Subtle film grain over the whole page for a warm, analogue feel */
 .grain::after {
@@ -62,10 +85,18 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.text-balance { text-wrap: balance; }
+.text-balance {
+  text-wrap: balance;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Fades a photo or video into the black page on all four sides */

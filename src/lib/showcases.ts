@@ -27,6 +27,8 @@ export type Showcase = {
    * "fit" for photos where the dish fills the frame, so it stays inside the screen.
    */
   phoneSize: "large" | "fit";
+  /** How much faster than real time the assembly video plays. */
+  speed: number;
 };
 
 /**
@@ -35,11 +37,12 @@ export type Showcase = {
  */
 const ANIMATED: Record<
   string,
-  { item: string; title: string; accent: string; video: string; image?: string; large?: boolean }
+  { item: string; title: string; accent: string; video: string; image?: string; large?: boolean; speed?: number }
 > = {
   burgers: {
     item: "Paneer Tikka Burger",
     large: true,
+    speed: 2.4,
     title: "Paneer Tikka",
     accent: "Burger",
     video: "/videos/burger",
@@ -61,7 +64,7 @@ const ANIMATED: Record<
 };
 
 /** The three signature dishes on the home page, in this order. */
-export const HOME_SIGNATURES = ["burgers", "chai", "pizza"];
+export const HOME_SIGNATURES = ["burgers", "pizza", "chai"];
 
 function splitName(name: string) {
   const words = name.split(" ");
@@ -98,5 +101,6 @@ export function showcaseFor(category: MenuCategory, items: MenuItem[], eyebrow?:
         }
       : { kind: "image", src: cover },
     phoneSize: animated?.large ? "large" : "fit",
+    speed: animated?.speed ?? 1.7,
   };
 }

@@ -11,8 +11,6 @@ export type { Showcase };
 
 type Stage = "intro" | "idle" | "playing" | "done";
 const ease = [0.22, 1, 0.36, 1] as const;
-/** The dish assembles faster than the raw video for a snappier feel. */
-const PLAYBACK_SPEED = 1.7;
 /** How long the photo reveal takes for dishes without a video. */
 const REVEAL_MS = 2300;
 
@@ -53,7 +51,7 @@ export function DishShowcase({ dish, id, intro, introDuration = 2200, children }
         return;
       }
       v.currentTime = 0;
-      v.playbackRate = PLAYBACK_SPEED;
+      v.playbackRate = dish.speed;
       setStage("playing");
       // If the browser blocks autoplay, jump straight to the finished dish.
       v.play().catch(() => {
@@ -70,7 +68,7 @@ export function DishShowcase({ dish, id, intro, introDuration = 2200, children }
     setStage("idle");
     timers.current.push(setTimeout(() => setStage("playing"), 60));
     timers.current.push(setTimeout(() => setStage("done"), REVEAL_MS));
-  }, [isVideo, clearTimers]);
+  }, [isVideo, clearTimers, dish.speed]);
 
   // Flash the intro first (if any), then build the dish.
   useEffect(() => {
@@ -93,7 +91,7 @@ export function DishShowcase({ dish, id, intro, introDuration = 2200, children }
           scale: stage === "intro" ? 1.04 : 1,
         }}
         transition={{ duration: 1, ease }}
-        className={`feather absolute top-[38%] left-1/2 ${dish.phoneSize === "large" ? "w-[165vw]" : "w-[108vw]"} -translate-x-1/2 -translate-y-1/2 md:top-[54%] md:left-[61%] md:w-[min(68vw,calc(66svh*16/9))]`}
+        className={`feather absolute left-1/2 ${dish.phoneSize === "large" ? "top-[max(40%,calc(8.75rem+46.4vw))] w-[165vw]" : "top-[max(38%,calc(8.75rem+30.4vw))] w-[108vw]"} -translate-x-1/2 -translate-y-1/2 md:top-[54%] md:left-[61%] md:w-[min(68vw,calc(66svh*16/9))]`}
       >
         {dish.media.kind === "video" ? (
           <video

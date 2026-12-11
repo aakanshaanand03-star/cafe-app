@@ -931,15 +931,45 @@
       "description": "15% off your whole bill every Saturday. Just show your college ID.",
       "badge": "15% OFF",
       "code": "STUDENT15",
-      "valid_until": "2027-02-08"
+      "valid_until": "2027-02-08",
+      "discount_kind": "percent",
+      "discount_value": 15,
+      "item_ids": [],
+      "item_label": null,
+      "days_of_week": [
+        6
+      ],
+      "starts_at": null,
+      "ends_at": null
     },
     {
       "id": "c6fb97fc-b50b-4009-9c4a-e713c93dae50",
-      "title": "Happy Hours, 3–6 PM",
-      "description": "Buy one, get one free on all cold coffees on weekdays.",
+      "title": "Happy Hours, 5:30–6 PM",
+      "description": "Buy one, get one free on all cold coffees, weekdays 5:30–6 PM.",
       "badge": "BOGO",
-      "code": "HAPPY3TO6",
-      "valid_until": "2027-01-09"
+      "code": "HAPPYHOUR",
+      "valid_until": "2027-01-09",
+      "discount_kind": "bogo",
+      "discount_value": null,
+      "item_ids": [
+        "1a2a4cfc-b1f2-4332-a0f5-976590ce0702",
+        "251757a9-da1b-4e2e-9534-a9081136f149",
+        "1d347fa7-ce07-4e95-8527-9cf1a958322e",
+        "ea836ded-46b8-45c4-964d-8c4b24314845",
+        "baa6cb1e-b047-4a86-803d-3fd4d11729cc",
+        "e4f99242-e6ea-4361-b575-5d4dc25b1f1c",
+        "e6115d5a-e271-4f1d-9b10-3998b6799dc2"
+      ],
+      "item_label": "cold coffees",
+      "days_of_week": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "starts_at": "17:30:00",
+      "ends_at": "18:00:00"
     },
     {
       "id": "da34f67c-745f-46ca-aa6c-a9a9955b913d",
@@ -947,7 +977,17 @@
       "description": "Kulhad chai + a plate of veg momos for just ₹129, every evening 5–8 PM.",
       "badge": "₹129",
       "code": "SUNSET129",
-      "valid_until": "2027-01-24"
+      "valid_until": "2027-01-24",
+      "discount_kind": "combo",
+      "discount_value": 129,
+      "item_ids": [
+        "f2293255-167e-4b72-8436-1c5abd27d4a6",
+        "080a5f4c-b8af-4c4e-b393-b32a3d1a362c"
+      ],
+      "item_label": "a Kulhad Chai and a plate of Veg Momos",
+      "days_of_week": null,
+      "starts_at": "17:00:00",
+      "ends_at": "20:00:00"
     }
   ]
 }

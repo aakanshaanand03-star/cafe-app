@@ -19,11 +19,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { cafe, categories } = await getCafeData();
+  const { cafe, categories, offers } = await getCafeData();
   return (
     <html lang="en" className="h-full antialiased">
       <body className="grain min-h-full bg-black">
-        <CartProvider cafe={{ name: cafe.name, phone: cafe.phone }}>
+        <CartProvider cafe={{ name: cafe.name, phone: cafe.phone }} offers={offers}>
           <Navbar name={cafe.name} />
           {children}
           <Footer cafe={cafe} categories={categories} />

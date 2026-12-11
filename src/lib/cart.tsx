@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { Offer } from "@/lib/types";
+import { evaluateCoupon, type CouponResult } from "@/lib/coupons";
 
 export type CartItem = { id: string; name: string; price: number; isVeg: boolean; image: string | null; qty: number };
 type NewItem = Omit<CartItem, "qty">;
@@ -8,7 +10,16 @@ type NewItem = Omit<CartItem, "qty">;
 type CartContextValue = {
   items: CartItem[];
   count: number;
+  /** Sum of the items before any coupon. */
+  subtotal: number;
+  /** What the customer pays: subtotal minus the coupon discount. */
   total: number;
+  /** The code the customer applied (kept across refreshes), and whether it still works for this cart. */
+  couponCode: string | null;
+  coupon: CouponResult | null;
+  /** Checks a code; saves it only if it works right now. */
+  applyCoupon: (code: string) => CouponResult;
+  removeCoupon: () => void;
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   add: (item: NewItem) => void;
@@ -21,21 +32,21 @@ type CartContextValue = {
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "cafe-cart-v1";
 const EMPTY: CartItem[] = [];
 
-/** The cart lives in localStorage so it survives refreshes; React subscribes to it as an external store. */
-const store = (() => {
-  let cache: CartItem[] | null = null;
+/** A value kept in localStorage so it survives refreshes; React subscribes to it as an external store. */
+function localStore<T>(key: string, fallback: T) {
+  let cache: { value: T } | null = null;
   const listeners = new Set<() => void>();
-  const read = (): CartItem[] => {
-    if (cache) return cache;
+  const read = (): T => {
+    if (cache) return cache.value;
     try {
-      cache = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+      const raw = localStorage.getItem(key);
+      cache = { value: raw == null ? fallback : JSON.parse(raw) };
     } catch {
-      cache = [];
+      cache = { value: fallback };
     }
-    return cache!;
+    return cache.value;
   };
   return {
     subscribe(listener: () => void) {
@@ -43,16 +54,28 @@ const store = (() => {
       return () => listeners.delete(listener);
     },
     get: read,
-    set(update: (prev: CartItem[]) => CartItem[]) {
-      cache = update(read());
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+    set(update: (prev: T) => T) {
+      cache = { value: update(read()) };
+      localStorage.setItem(key, JSON.stringify(cache.value));
       listeners.forEach((l) => l());
     },
   };
-})();
+}
 
-export function CartProvider({ children, cafe }: { children: ReactNode; cafe: { name: string; phone: string | null } }) {
+const store = localStore<CartItem[]>("cafe-cart-v1", EMPTY);
+const couponStore = localStore<string | null>("cafe-coupon-v1", null);
+
+export function CartProvider({
+  children,
+  cafe,
+  offers,
+}: {
+  children: ReactNode;
+  cafe: { name: string; phone: string | null };
+  offers: Offer[];
+}) {
   const items = useSyncExternalStore(store.subscribe, store.get, () => EMPTY);
+  const couponCode = useSyncExternalStore(couponStore.subscribe, couponStore.get, () => null);
   const [isOpen, setOpen] = useState(false);
   const [addedTick, setAddedTick] = useState(0);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
@@ -60,23 +83,52 @@ export function CartProvider({ children, cafe }: { children: ReactNode; cafe: { 
   const add = useCallback((item: NewItem) => {
     store.set((prev) => {
       const existing = prev.find((i) => i.id === item.id);
-      return existing ? prev.map((i) => (i.id === item.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...item, qty: 1 }];
+      return existing
+        ? prev.map((i) => (i.id === item.id ? { ...i, qty: i.qty + 1 } : i))
+        : [...prev, { ...item, qty: 1 }];
     });
     setAddedTick((t) => t + 1);
     setLastAdded(item.name);
   }, []);
 
   const setQty = useCallback((id: string, qty: number) => {
-    store.set((prev) => (qty <= 0 ? prev.filter((i) => i.id !== id) : prev.map((i) => (i.id === id ? { ...i, qty } : i))));
+    store.set((prev) =>
+      qty <= 0 ? prev.filter((i) => i.id !== id) : prev.map((i) => (i.id === id ? { ...i, qty } : i)),
+    );
   }, []);
 
-  const clear = useCallback(() => store.set(() => []), []);
+  const clear = useCallback(() => {
+    store.set(() => []);
+    couponStore.set(() => null);
+  }, []);
 
-  const value = useMemo(
-    () => ({
+  const applyCoupon = useCallback(
+    (code: string) => {
+      const result = evaluateCoupon(code, offers, store.get());
+      if (result.ok) couponStore.set(() => result.offer.code);
+      return result;
+    },
+    [offers],
+  );
+  const removeCoupon = useCallback(() => couponStore.set(() => null), []);
+
+  // Re-checked on every cart change, so the discount follows the items (and the clock).
+  const coupon = useMemo(
+    () => (couponCode && items.length ? evaluateCoupon(couponCode, offers, items) : null),
+    [couponCode, items, offers],
+  );
+
+  const value = useMemo(() => {
+    const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
+    return {
       items,
       count: items.reduce((n, i) => n + i.qty, 0),
-      total: items.reduce((n, i) => n + i.qty * i.price, 0),
+      subtotal,
+      total: subtotal - (coupon?.ok ? coupon.discount : 0),
+      couponCode,
+      coupon,
+      applyCoupon,
+      removeCoupon,
       isOpen,
       setOpen,
       add,
@@ -85,9 +137,8 @@ export function CartProvider({ children, cafe }: { children: ReactNode; cafe: { 
       addedTick,
       lastAdded,
       cafe,
-    }),
-    [items, isOpen, add, setQty, clear, addedTick, lastAdded, cafe],
-  );
+    };
+  }, [items, coupon, couponCode, applyCoupon, removeCoupon, isOpen, add, setQty, clear, addedTick, lastAdded, cafe]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

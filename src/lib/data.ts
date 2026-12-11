@@ -47,7 +47,9 @@ export async function getCafeData(): Promise<CafeData> {
         .order("sort_order"),
       supabase
         .from("offers")
-        .select("id,title,description,badge,code,valid_until")
+        .select(
+          "id,title,description,badge,code,valid_until,discount_kind,discount_value,item_ids,item_label,days_of_week,starts_at,ends_at",
+        )
         .eq("cafe_id", cafe.id)
         .order("created_at"),
     ]);
@@ -57,7 +59,10 @@ export async function getCafeData(): Promise<CafeData> {
       cafe,
       categories: categories.data.map((c) => ({ ...c, slug: slugify(c.name) })),
       items: items.data.map((i) => ({ ...i, price: Number(i.price) })),
-      offers: offers.data,
+      offers: offers.data.map((o) => ({
+        ...o,
+        discount_value: o.discount_value == null ? null : Number(o.discount_value),
+      })),
     };
   } catch (err) {
     console.error("Falling back to demo data:", err);

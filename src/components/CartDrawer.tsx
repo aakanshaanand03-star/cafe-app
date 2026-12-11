@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Minus, Plus, ShoppingBag, TicketPercent, Trash2, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { formatPrice, whatsappOrderLink } from "@/lib/whatsapp";
 
@@ -15,8 +15,77 @@ function VegMark({ veg }: { veg: boolean }) {
   );
 }
 
+/** Paste a code from Today's offers; shows what it saves, or why it can't be used right now. */
+function CouponBox() {
+  const { couponCode, coupon, applyCoupon, removeCoupon } = useCart();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const result = applyCoupon(code);
+    if (result.ok) {
+      setCode("");
+      setError(null);
+    } else {
+      setError(result.reason);
+    }
+  };
+
+  if (couponCode && coupon) {
+    return (
+      <div
+        className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${coupon.ok ? "border-veg/40 bg-veg/10" : "border-honey/40 bg-honey/10"}`}
+      >
+        {coupon.ok ? (
+          <TicketPercent className="mt-0.5 h-4 w-4 shrink-0 text-veg" />
+        ) : (
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-honey" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-mono tracking-widest text-foam">{couponCode}</p>
+          <p className="text-xs text-latte/70">
+            {coupon.ok ? `${coupon.note} · you save ${formatPrice(coupon.discount)}` : coupon.reason}
+          </p>
+        </div>
+        <button onClick={removeCoupon} aria-label={`Remove coupon ${couponCode}`} className="rounded-full p-1 text-latte/60 hover:text-foam">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <div className="flex gap-2">
+        <input
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value.toUpperCase());
+            setError(null);
+          }}
+          placeholder="Coupon code"
+          aria-label="Coupon code"
+          autoComplete="off"
+          spellCheck={false}
+          className="min-w-0 flex-1 rounded-full border border-dashed border-latte/25 bg-transparent px-4 py-2.5 font-mono text-sm tracking-widest text-foam uppercase placeholder:font-sans placeholder:tracking-normal placeholder:text-latte/40 placeholder:normal-case focus:border-honey focus:outline-none"
+        />
+        <button type="submit" className="rounded-full border border-honey/60 px-5 text-sm font-medium text-honey transition-colors hover:bg-honey hover:text-espresso">
+          Apply
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 flex items-start gap-1.5 px-1 text-xs text-[#f0a58a]">
+          <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" /> {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 export function CartDrawer() {
-  const { items, count, total, isOpen, setOpen, setQty, clear, cafe } = useCart();
+  const { items, count, subtotal, total, coupon, isOpen, setOpen, setQty, clear, cafe } = useCart();
+  const discount = coupon?.ok ? coupon.discount : 0;
 
   // Close with Escape and stop the page scrolling behind the drawer.
   useEffect(() => {
@@ -113,14 +182,32 @@ export function CartDrawer() {
 
             {items.length > 0 && (
               <footer className="border-t border-latte/10 px-6 py-5">
-                <div className="flex items-baseline justify-between">
+                <CouponBox />
+                {discount > 0 && (
+                  <dl className="mt-4 space-y-1 text-sm">
+                    <div className="flex justify-between text-latte/70">
+                      <dt>Subtotal</dt>
+                      <dd className="tabular-nums">{formatPrice(subtotal)}</dd>
+                    </div>
+                    <div className="flex justify-between text-veg">
+                      <dt>Coupon discount</dt>
+                      <dd className="tabular-nums">−{formatPrice(discount)}</dd>
+                    </div>
+                  </dl>
+                )}
+                <div className="mt-3 flex items-baseline justify-between">
                   <span className="text-latte/70">Total</span>
                   <motion.span key={total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="font-display text-3xl text-foam tabular-nums">
                     {formatPrice(total)}
                   </motion.span>
                 </div>
                 <a
-                  href={whatsappOrderLink(cafe.phone, cafe.name, items)}
+                  href={whatsappOrderLink(
+                    cafe.phone,
+                    cafe.name,
+                    items,
+                    coupon?.ok ? { code: coupon.offer.code!, title: coupon.offer.title, discount } : undefined,
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3.5 font-medium text-black transition-transform hover:scale-[1.02]"

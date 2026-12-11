@@ -2,18 +2,14 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Copy, Ticket } from "lucide-react";
+import { Check, Copy, ShoppingBag, Ticket } from "lucide-react";
 import type { Offer } from "@/lib/types";
-import { whatsappLink } from "@/lib/whatsapp";
-import { WhatsAppIcon } from "@/components/CartDrawer";
-import { useCart } from "@/lib/cart";
 
 const formatDate = (d: string) =>
   new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
-/** Today's offers as tear-off coupons: copy the code, or claim it on WhatsApp. */
+/** Today's offers as tear-off coupons: copy the code, then paste it in the cart. */
 export function Offers({ offers }: { offers: Offer[] }) {
-  const { cafe } = useCart();
   const [copied, setCopied] = useState<string | null>(null);
 
   const copy = async (code: string) => {
@@ -51,29 +47,27 @@ export function Offers({ offers }: { offers: Offer[] }) {
             <span className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-black" />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {o.code && (
-              <button
-                onClick={() => copy(o.code!)}
-                aria-label={`Copy code ${o.code}`}
-                className="flex items-center gap-2 rounded-full border border-dashed border-honey/50 px-4 py-2 font-mono text-sm tracking-widest text-honey transition-colors hover:bg-honey/10"
-              >
-                {copied === o.code ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied === o.code ? "Copied!" : o.code}
-              </button>
-            )}
-            <a
-              href={whatsappLink(
-                cafe.phone,
-                `Hi ${cafe.name}! I'd like to use the "${o.title}" offer${o.code ? ` (code ${o.code})` : ""}.`,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-full bg-honey px-4 py-2 text-sm font-medium text-espresso transition-transform hover:scale-105"
-            >
-              <WhatsAppIcon className="h-4 w-4" /> Claim
-            </a>
-          </div>
+          {o.code && (
+            <>
+              <div className="flex items-center justify-between gap-3 rounded-full border border-dashed border-honey/50 py-1.5 pr-1.5 pl-5">
+                <span className="font-mono text-sm tracking-widest text-honey">{o.code}</span>
+                <button
+                  onClick={() => copy(o.code!)}
+                  aria-label={`Copy code ${o.code}`}
+                  className="flex items-center gap-1.5 rounded-full bg-honey px-4 py-2 text-sm font-medium text-espresso transition-transform hover:scale-105"
+                >
+                  {copied === o.code ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied === o.code ? "Copied!" : "Copy"}
+                </button>
+              </div>
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-latte/60">
+                <ShoppingBag className="h-3.5 w-3.5" />
+                {copied === o.code
+                  ? "Now paste it in your cart and tap Apply"
+                  : "Paste the code in your cart to apply it"}
+              </p>
+            </>
+          )}
           {o.valid_until && (
             <p className="mt-4 flex items-center gap-1.5 text-xs text-latte/50">
               <Ticket className="h-3.5 w-3.5" /> Valid till {formatDate(o.valid_until)}

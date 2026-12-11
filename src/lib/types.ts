@@ -52,6 +52,19 @@ export type Offer = {
   badge: string | null;
   code: string | null;
   valid_until: string | null;
+  /** How the coupon code discounts the cart; null for offers with no code to apply. */
+  discount_kind: "percent" | "bogo" | "combo" | null;
+  /** Percent off for "percent", the combo price in rupees for "combo". */
+  discount_value: number | null;
+  /** Dishes the offer covers: eligible items for "bogo", one of each for "combo". */
+  item_ids: string[];
+  /** Those dishes in words, e.g. "cold coffees". */
+  item_label: string | null;
+  /** 0 = Sunday … 6 = Saturday (IST); null means every day. */
+  days_of_week: number[] | null;
+  /** "HH:MM:SS" in IST; null means all day. */
+  starts_at: string | null;
+  ends_at: string | null;
 };
 
 export type CafeData = {

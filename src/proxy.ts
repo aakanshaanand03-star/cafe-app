@@ -7,17 +7,19 @@ import { NextResponse, type NextRequest } from "next/server";
  * with the code stores a cookie on that phone or laptop, so they can keep browsing (and come back
  * later) without the code in the address bar. Everyone else gets a "Private demo" page.
  *
- * The code lives in the DEMO_ACCESS_CODE environment variable. Changing it (and redeploying)
- * locks out everyone who used the old link.
+ * Switched on by SITE_PRIVATE=on. The code lives in the DEMO_ACCESS_CODE environment variable.
+ * Changing it (and redeploying) locks out everyone who used the old link.
  */
 
 const COOKIE = "bb_access";
 const PARAM = "access";
 const COOKIE_DAYS = 60;
 
+// The lock is on only while SITE_PRIVATE is "on"; otherwise the site is public for everyone.
+const PRIVATE = process.env.SITE_PRIVATE?.trim().toLowerCase() === "on";
 const CODE = process.env.DEMO_ACCESS_CODE?.trim() || null;
-// Without a code the site stays open while developing, and fully locked in production.
-const OPEN = !CODE && process.env.NODE_ENV !== "production";
+// When private but no code is set, the site stays open while developing, and fully locked in production.
+const OPEN = !PRIVATE || (!CODE && process.env.NODE_ENV !== "production");
 
 let tokenPromise: Promise<string> | null = null;
 /** The cookie holds a hash of the code, never the code itself. */

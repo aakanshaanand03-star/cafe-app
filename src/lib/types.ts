@@ -11,6 +11,7 @@ export type Cafe = {
   phone: string | null;
   instagram: string | null;
   owner_name: string | null;
+  upi_id: string | null;
   opens_at: string;
   closes_at: string;
   hero_image_url: string | null;

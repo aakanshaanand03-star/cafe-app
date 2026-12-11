@@ -2,27 +2,21 @@
 
 import { Check, Minus, Plus } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart";
-import { whatsappOrderLink } from "@/lib/whatsapp";
-import { useTable } from "@/lib/table";
-import { WhatsAppIcon } from "@/components/CartDrawer";
+import { WhatsAppIcon } from "@/components/icons";
 
 type Dish = Omit<CartItem, "qty">;
 
 /**
  * "Add to my cart" puts the dish in the cart list.
- * "Order now" orders just this dish straight away on WhatsApp.
+ * "Order now" puts the dish in the cart (if it isn't there yet) and opens the cart to send it on WhatsApp.
  */
 export function OrderButtons({ dish, size = "lg" }: { dish: Dish; size?: "lg" | "sm" }) {
   const cart = useCart();
   const qty = cart.items.find((i) => i.id === dish.id)?.qty ?? 0;
-  const table = useTable();
-  const orderHref = whatsappOrderLink(
-    cart.cafe.phone,
-    cart.cafe.name,
-    [{ name: dish.name, price: dish.price, qty: 1 }],
-    undefined,
-    table,
-  );
+  const orderNow = () => {
+    if (qty === 0) cart.add(dish);
+    cart.setOpen(true);
+  };
 
   if (size === "lg") {
     return (
@@ -34,14 +28,13 @@ export function OrderButtons({ dish, size = "lg" }: { dish: Dish; size?: "lg" | 
           {qty > 0 && <Check className="h-4 w-4" />}
           {qty > 0 ? `In cart (${qty}) · Add more` : "Add to my cart"}
         </button>
-        <a
-          href={orderHref}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          onClick={orderNow}
+          aria-label={`Order ${dish.name} now`}
           className="flex items-center gap-2 rounded-full border border-latte/30 px-6 py-3 text-sm text-cream transition-colors hover:border-[#25D366] hover:text-[#25D366]"
         >
           <WhatsAppIcon className="h-4 w-4" /> Order now
-        </a>
+        </button>
       </>
     );
   }
@@ -77,15 +70,13 @@ export function OrderButtons({ dish, size = "lg" }: { dish: Dish; size?: "lg" | 
           </button>
         </div>
       )}
-      <a
-        href={orderHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Order ${dish.name} now on WhatsApp`}
+      <button
+        onClick={orderNow}
+        aria-label={`Order ${dish.name} now`}
         className="flex h-9 items-center gap-1.5 rounded-full border border-latte/25 px-3.5 text-xs text-cream transition-colors hover:border-[#25D366] hover:text-[#25D366]"
       >
         <WhatsAppIcon className="h-3.5 w-3.5" /> Order now
-      </a>
+      </button>
     </div>
   );
 }

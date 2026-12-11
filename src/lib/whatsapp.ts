@@ -15,12 +15,14 @@ export function whatsappOrderLink(
   lines: OrderLine[],
   coupon?: OrderCoupon,
   table?: number | null,
+  ref?: string,
 ) {
   const number = (phone ?? "").replace(/\D/g, "");
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
   const total = subtotal - (coupon?.discount ?? 0);
   const message = [
     ...(table ? [`🪑 *TABLE ${table}*`, ""] : []),
+    ...(ref ? [`🧾 Order #${ref}`, ""] : []),
     table
       ? `Hi ${cafeName}! I'm at Table ${table} and I'd like to order:`
       : `Hi ${cafeName}! I'd like to place an order:`,

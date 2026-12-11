@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
-import { ExternalLink, MessageCircle, KeyRound, Loader2, LogOut, QrCode, Ticket } from "lucide-react";
+import { ClipboardList, ExternalLink, MessageCircle, KeyRound, Loader2, LogOut, QrCode, Ticket } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { publishChanges } from "@/app/admin/actions";
 import { OffersEditor, type AdminOffer, type PickerDish } from "@/components/admin/OffersEditor";
 import { inputClass } from "@/components/admin/ui";
 import { TableQRCodes } from "@/components/admin/TableQRCodes";
 import { CustomerReplies } from "@/components/admin/CustomerReplies";
+import { OrdersBoard } from "@/components/admin/OrdersBoard";
 
 /** Signs the owner in (the session is remembered on this device), then shows the dashboard. */
 export function AdminApp() {
@@ -98,11 +99,12 @@ function Login() {
   );
 }
 
-type Tab = "replies" | "offers" | "tables" | "account";
+type Tab = "orders" | "replies" | "offers" | "tables" | "account";
 
 function Dashboard({ session }: { session: Session }) {
   const supabase = getBrowserSupabase();
-  const [tab, setTab] = useState<Tab>("replies");
+  const [tab, setTab] = useState<Tab>("orders");
+  const [newOrders, setNewOrders] = useState(0);
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "error"; message: string }
@@ -197,6 +199,7 @@ function Dashboard({ session }: { session: Session }) {
       >
         {(
           [
+            ["orders", "Orders", ClipboardList],
             ["replies", "Replies", MessageCircle],
             ["offers", "Offers", Ticket],
             ["tables", "Table QR", QrCode],
@@ -212,6 +215,11 @@ function Dashboard({ session }: { session: Session }) {
             }`}
           >
             <Icon className="h-4 w-4" /> {label}
+            {id === "orders" && newOrders > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e0533d] px-1 text-[11px] font-semibold text-white">
+                {newOrders}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -225,7 +233,7 @@ function Dashboard({ session }: { session: Session }) {
           </div>
         ) : state.status === "error" ? (
           <p className="rounded-2xl border border-latte/15 p-5 text-latte/80">{state.message}</p>
-        ) : tab === "replies" ? (
+        ) : tab === "orders" ? null : tab === "replies" ? (
           <CustomerReplies cafeId={state.cafeId} />
         ) : tab === "tables" ? (
           <TableQRCodes
@@ -244,6 +252,12 @@ function Dashboard({ session }: { session: Session }) {
               await publish();
             }}
           />
+        )}
+        {/* Kept mounted on every tab so new orders still chime while the owner is elsewhere. */}
+        {state.status === "ready" && (
+          <div hidden={tab !== "orders"}>
+            <OrdersBoard cafeId={state.cafeId} onNewCount={setNewOrders} />
+          </div>
         )}
       </section>
     </>

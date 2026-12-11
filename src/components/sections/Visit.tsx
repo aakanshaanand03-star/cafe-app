@@ -3,7 +3,7 @@ import type { Cafe } from "@/lib/types";
 import { formatTime } from "@/lib/hours";
 import { whatsappLink } from "@/lib/whatsapp";
 import { OpenBadge } from "@/components/OpenBadge";
-import { WhatsAppIcon } from "@/components/CartDrawer";
+import { WhatsAppIcon } from "@/components/icons";
 import { Reveal } from "@/components/Reveal";
 import { InstagramIcon } from "@/components/icons";
 

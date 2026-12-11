@@ -1,15 +1,24 @@
-import { Camera, Clock, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock, MapPin, Navigation, Phone } from "lucide-react";
 import type { Cafe } from "@/lib/types";
 import { formatTime } from "@/lib/hours";
 import { whatsappLink } from "@/lib/whatsapp";
 import { OpenBadge } from "@/components/OpenBadge";
 import { WhatsAppIcon } from "@/components/CartDrawer";
 import { Reveal } from "@/components/Reveal";
+import { InstagramIcon } from "@/components/icons";
 
 /** Where to find the cafe: live open/closed status, map, call, reserve and directions. */
 export function Visit({ cafe }: { cafe: Cafe }) {
-  const hasMap = cafe.latitude != null && cafe.longitude != null;
-  const place = hasMap ? `${cafe.latitude},${cafe.longitude}` : encodeURIComponent(cafe.address ?? cafe.name);
+  // The written address drives both the map pin and "Get directions", so they always agree.
+  // Floor/flat details ("3rd Floor") only confuse map search, so they're left out of the query.
+  const query = cafe.address
+    ? cafe.address
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => !/\b(floor|flat|shop|unit)\b/i.test(part))
+        .join(", ")
+    : `${cafe.latitude},${cafe.longitude}`;
+  const place = encodeURIComponent(query);
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${place}`;
   const phoneDigits = (cafe.phone ?? "").replace(/[^\d+]/g, "");
 
@@ -45,7 +54,7 @@ export function Visit({ cafe }: { cafe: Cafe }) {
           )}
           {cafe.instagram && (
             <li className="flex gap-4">
-              <Camera className="mt-0.5 h-5 w-5 shrink-0 text-honey" />
+              <InstagramIcon className="mt-0.5 h-5 w-5 shrink-0" />
               <a
                 href={`https://instagram.com/${cafe.instagram}`}
                 target="_blank"
@@ -81,7 +90,7 @@ export function Visit({ cafe }: { cafe: Cafe }) {
       <div className="relative min-h-[320px] lg:min-h-full">
         <iframe
           title={`Map showing ${cafe.name}`}
-          src={`https://maps.google.com/maps?q=${place}&z=15&output=embed`}
+          src={`https://maps.google.com/maps?q=${place}&z=16&output=embed`}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           className="absolute inset-0 h-full w-full border-0 [filter:invert(0.92)_hue-rotate(180deg)_saturate(0.6)_brightness(0.9)]"

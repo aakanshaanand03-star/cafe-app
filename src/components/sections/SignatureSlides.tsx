@@ -69,7 +69,7 @@ export function SignatureSlides({
       className="pointer-events-none absolute inset-0 z-20"
     >
       {/* Dots with dish names */}
-      <div className="pointer-events-auto absolute top-20 left-1/2 flex -translate-x-1/2 gap-2 md:top-auto md:bottom-10">
+      <div className="pointer-events-auto absolute top-[6.75rem] left-1/2 flex -translate-x-1/2 gap-2 md:top-auto md:bottom-10">
         {dishes.map((d, i) => (
           <button
             key={d.itemId}

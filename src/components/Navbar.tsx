@@ -7,6 +7,13 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-
 import { useCart } from "@/lib/cart";
 import { BookOpen, ShoppingBag } from "lucide-react";
 
+/** Home-page sections linked from the header: inline on laptops, in a slim second row on phones. */
+const SECTIONS = [
+  ["/#offers", "Offers"],
+  ["/#story", "Our story"],
+  ["/#visit", "Visit"],
+] as const;
+
 export function Navbar({ name }: { name: string }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
@@ -27,11 +34,7 @@ export function Navbar({ name }: { name: string }) {
           {name}
         </Link>
         <ul className="hidden gap-7 text-xs tracking-[0.25em] text-latte/80 uppercase lg:flex">
-          {[
-            ["/#offers", "Offers"],
-            ["/#story", "Our story"],
-            ["/#visit", "Visit"],
-          ].map(([href, label]) => (
+          {SECTIONS.map(([href, label]) => (
             <li key={href}>
               <Link href={href} className="transition-colors hover:text-honey">
                 {label}
@@ -75,6 +78,15 @@ export function Navbar({ name }: { name: string }) {
           </motion.button>
         </div>
       </nav>
+      <ul className="mx-auto flex h-8 max-w-7xl items-start justify-end gap-5 px-6 text-[10px] tracking-[0.25em] text-latte/80 uppercase lg:hidden">
+        {SECTIONS.map(([href, label]) => (
+          <li key={href}>
+            <Link href={href} className="transition-colors hover:text-honey">
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </motion.header>
   );
 }

@@ -25,7 +25,7 @@ export default async function Home() {
         intro={<CafeIntro name={cafe.name} city={cafe.city} tagline={cafe.tagline} />}
       />
 
-      <section id="menu" className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
+      <section id="menu" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">The menu</p>
@@ -44,7 +44,7 @@ export default async function Home() {
       </section>
 
       {offers.length > 0 && (
-        <section id="offers" className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
+        <section id="offers" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
           <Reveal className="mb-10">
             <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">Today&apos;s offers</p>
             <h2 className="mt-3 font-display text-4xl font-semibold text-foam md:text-5xl">
@@ -55,11 +55,11 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="story" className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
+      <section id="story" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
         <Story cafe={cafe} dishCount={items.length} />
       </section>
 
-      <section id="visit" className="scroll-mt-20 mx-auto max-w-7xl px-6 pt-12 pb-24">
+      <section id="visit" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 pt-12 pb-24">
         <Visit cafe={cafe} />
       </section>
     </main>

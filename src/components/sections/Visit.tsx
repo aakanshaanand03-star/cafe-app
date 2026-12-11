@@ -1,4 +1,4 @@
-import { Clock, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock, MapPin, Navigation, Phone, UserRound } from "lucide-react";
 import type { Cafe } from "@/lib/types";
 import { formatTime } from "@/lib/hours";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -34,6 +34,15 @@ export function Visit({ cafe }: { cafe: Cafe }) {
         </div>
 
         <ul className="mt-8 space-y-5 text-latte/80">
+          {cafe.owner_name && (
+            <li className="flex gap-4">
+              <UserRound className="mt-0.5 h-5 w-5 shrink-0 text-honey" />
+              <span>
+                {cafe.owner_name}
+                <span className="ml-2 text-xs tracking-[0.2em] text-latte/50 uppercase">Owner</span>
+              </span>
+            </li>
+          )}
           {cafe.address && (
             <li className="flex gap-4">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-honey" />

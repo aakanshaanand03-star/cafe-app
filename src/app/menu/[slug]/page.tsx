@@ -60,7 +60,7 @@ async function Category({ params }: { params: PageProps<"/menu/[slug]">["params"
       {/* Jump between categories */}
       <nav
         aria-label="Menu categories"
-        className="sticky top-16 z-30 border-y border-latte/10 bg-black/80 backdrop-blur-md"
+        className="sticky top-24 z-30 lg:top-16 border-y border-latte/10 bg-black/80 backdrop-blur-md"
       >
         <ul className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-6 py-3 [scrollbar-width:none]">
           {categories.map((c) => (

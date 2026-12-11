@@ -10,6 +10,7 @@ export type Cafe = {
   longitude: number | null;
   phone: string | null;
   instagram: string | null;
+  owner_name: string | null;
   opens_at: string;
   closes_at: string;
   hero_image_url: string | null;

@@ -28,7 +28,7 @@ type CartContextValue = {
   /** Increments each time something is added, so the cart icon can bounce. */
   addedTick: number;
   lastAdded: string | null;
-  cafe: { name: string; phone: string | null };
+  cafe: { id: string; name: string; phone: string | null };
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -71,7 +71,7 @@ export function CartProvider({
   offers,
 }: {
   children: ReactNode;
-  cafe: { name: string; phone: string | null };
+  cafe: { id: string; name: string; phone: string | null };
   offers: Offer[];
 }) {
   const items = useSyncExternalStore(store.subscribe, store.get, () => EMPTY);

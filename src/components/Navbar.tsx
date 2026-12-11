@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useCart } from "@/lib/cart";
-import { BookOpen, ShoppingBag } from "lucide-react";
+import { BookOpen, ShoppingBag, Utensils, X } from "lucide-react";
+import { leaveTable, useTable } from "@/lib/table";
 
 /** Home-page sections linked from the header: inline on laptops, in a slim second row on phones. */
 const SECTIONS = [
@@ -21,6 +22,7 @@ export function Navbar({ name }: { name: string }) {
   const { count, setOpen, addedTick } = useCart();
   const path = usePathname();
   const onMenu = path.startsWith("/menu");
+  const table = useTable();
 
   return (
     <motion.header
@@ -43,6 +45,7 @@ export function Navbar({ name }: { name: string }) {
           ))}
         </ul>
         <div className="flex items-center gap-2 sm:gap-3">
+          {table && <TableChip table={table} className="hidden lg:flex" />}
           <Link
             href="/menu"
             aria-current={onMenu ? "page" : undefined}
@@ -79,6 +82,11 @@ export function Navbar({ name }: { name: string }) {
         </div>
       </nav>
       <ul className="mx-auto flex h-8 max-w-7xl items-start justify-end gap-5 px-6 text-[10px] tracking-[0.25em] text-latte/80 uppercase lg:hidden">
+        {table && (
+          <li className="mr-auto -mt-1 normal-case">
+            <TableChip table={table} />
+          </li>
+        )}
         {SECTIONS.map(([href, label]) => (
           <li key={href}>
             <Link href={href} className="transition-colors hover:text-honey">
@@ -88,5 +96,23 @@ export function Navbar({ name }: { name: string }) {
         ))}
       </ul>
     </motion.header>
+  );
+}
+
+/** Shows which table this phone is ordering for; the cross switches back to normal browsing. */
+function TableChip({ table, className = "flex" }: { table: number; className?: string }) {
+  return (
+    <span
+      className={`${className} items-center gap-1.5 rounded-full border border-honey/50 bg-honey/10 py-1 pr-1 pl-2.5 text-xs tracking-normal text-honey`}
+    >
+      <Utensils className="h-3.5 w-3.5" /> Table {table}
+      <button
+        onClick={leaveTable}
+        aria-label={`Stop ordering for table ${table}`}
+        className="grid h-5 w-5 place-items-center rounded-full hover:bg-honey/20"
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </span>
   );
 }

@@ -106,3 +106,22 @@ body {
     linear-gradient(to bottom, transparent, #000 10%, #000 82%, transparent);
   mask-composite: intersect;
 }
+
+/* Printing the table QR cards from the owner dashboard: plain white paper, no grain. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #1a120b;
+  }
+  .grain::after {
+    display: none;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

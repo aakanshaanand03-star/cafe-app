@@ -12,3 +12,15 @@ export function getBrowserSupabase() {
   });
   return client;
 }
+
+let publicClient: SupabaseClient | null = null;
+
+/** A signed-out client for customers, e.g. to place a table order. Never stores a session. */
+export function getPublicSupabase() {
+  publicClient ??= createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  return publicClient;
+}

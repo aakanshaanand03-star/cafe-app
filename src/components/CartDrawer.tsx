@@ -3,9 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, CheckCircle2, Minus, Plus, ShoppingBag, TicketPercent, Trash2, X } from "lucide-react";
+import { AlertCircle, ChefHat, CheckCircle2, Loader2, Minus, Plus, ShoppingBag, TicketPercent, Trash2, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { formatPrice, whatsappOrderLink } from "@/lib/whatsapp";
+import { useTable } from "@/lib/table";
+import { getPublicSupabase } from "@/lib/supabase-browser";
 
 function VegMark({ veg }: { veg: boolean }) {
   return (
@@ -83,9 +85,108 @@ function CouponBox() {
   );
 }
 
+type Placed = { orderNo: number; total: number; table: number };
+
+/** At a table: send the cart straight to the kitchen's order screen, no waiter or WhatsApp needed. */
+function SendToKitchen({ table, onPlaced }: { table: number; onPlaced: (p: Placed) => void }) {
+  const { items, total, coupon, clear, cafe } = useCart();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    const { data, error } = await getPublicSupabase().rpc("place_order", {
+      p_cafe_id: cafe.id,
+      p_table_no: table,
+      p_items: items.map((i) => ({ id: i.id, qty: i.qty })),
+      p_coupon_code: coupon?.ok ? coupon.offer.code : null,
+      p_discount: coupon?.ok ? coupon.discount : 0,
+      p_note: note.trim() || null,
+    });
+    setBusy(false);
+    const row = Array.isArray(data) ? data[0] : null;
+    if (error || !row) {
+      setError(
+        error?.message.includes("not available")
+          ? "Sorry, something in your cart just sold out. Please check the menu again."
+          : "Couldn't send your order. Please check your internet and try again.",
+      );
+      return;
+    }
+    clear();
+    setNote("");
+    onPlaced({ orderNo: Number(row.order_no), total: Number(row.total), table });
+  };
+
+  return (
+    <>
+      <textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Anything for the kitchen? e.g. less spicy (optional)"
+        aria-label="Note for the kitchen"
+        rows={2}
+        maxLength={200}
+        className="mt-4 w-full resize-none rounded-2xl border border-latte/15 bg-transparent px-4 py-3 text-sm text-foam placeholder:text-latte/40 focus:border-honey focus:outline-none"
+      />
+      {error && (
+        <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs text-[#f0a58a]">
+          <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" /> {error}
+        </p>
+      )}
+      <button
+        onClick={send}
+        disabled={busy}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-honey py-3.5 font-medium text-espresso transition-transform hover:scale-[1.02] disabled:opacity-70"
+      >
+        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ChefHat className="h-5 w-5" />}
+        Send order to kitchen · {formatPrice(total)}
+      </button>
+      <p className="mt-2 text-center text-xs text-latte/50">Served at Table {table}. Pay at the counter when you leave.</p>
+    </>
+  );
+}
+
+/** Shown after a table order goes through. */
+function OrderPlaced({ placed, onDone }: { placed: Placed; onDone: () => void }) {
+  return (
+    <div className="grid flex-1 place-items-center px-8 text-center">
+      <div>
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", damping: 12 }}
+          className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-veg/15"
+        >
+          <CheckCircle2 className="h-10 w-10 text-veg" />
+        </motion.div>
+        <p className="mt-6 text-xs tracking-[0.3em] text-honey/80 uppercase">Order #{placed.orderNo}</p>
+        <h3 className="mt-2 font-display text-3xl text-foam">It&apos;s with the kitchen!</h3>
+        <p className="mt-3 text-latte/70">
+          We&apos;ll bring it to <strong className="text-foam">Table {placed.table}</strong>. Your total is{" "}
+          {formatPrice(placed.total)}, pay at the counter (cash or UPI) when you&apos;re done.
+        </p>
+        <button onClick={onDone} className="mt-8 rounded-full border border-latte/25 px-6 py-3 text-sm text-cream hover:border-honey hover:text-honey">
+          Order something else
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function CartDrawer() {
   const { items, count, subtotal, total, coupon, isOpen, setOpen, setQty, clear, cafe } = useCart();
   const discount = coupon?.ok ? coupon.discount : 0;
+  const table = useTable();
+  const [placedOrder, setPlaced] = useState<Placed | null>(null);
+  // Once something new goes in the cart, show the cart again instead of the confirmation.
+  const placed = items.length === 0 ? placedOrder : null;
+  const close = () => {
+    setOpen(false);
+    setPlaced(null);
+  };
 
   // Close with Escape and stop the page scrolling behind the drawer.
   useEffect(() => {
@@ -108,7 +209,7 @@ export function CartDrawer() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setOpen(false)}
+            onClick={close}
             className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm"
           />
           <motion.aside
@@ -124,13 +225,19 @@ export function CartDrawer() {
             <header className="flex items-center justify-between border-b border-latte/10 px-6 py-5">
               <div>
                 <h2 className="font-display text-2xl text-foam">Your cart</h2>
-                <p className="text-xs text-latte/60">{count === 0 ? "Nothing here yet" : `${count} item${count > 1 ? "s" : ""}`}</p>
+                <p className="text-xs text-latte/60">
+                  {table ? `Table ${table} · ` : ""}
+                  {count === 0 ? "Nothing here yet" : `${count} item${count > 1 ? "s" : ""}`}
+                </p>
               </div>
-              <button onClick={() => setOpen(false)} aria-label="Close cart" className="rounded-full p-2 text-latte/70 hover:bg-latte/10 hover:text-foam">
+              <button onClick={close} aria-label="Close cart" className="rounded-full p-2 text-latte/70 hover:bg-latte/10 hover:text-foam">
                 <X className="h-5 w-5" />
               </button>
             </header>
 
+            {placed ? (
+              <OrderPlaced placed={placed} onDone={close} />
+            ) : (
             <div className="flex-1 overflow-y-auto px-6 py-4">
               {items.length === 0 ? (
                 <div className="grid h-full place-items-center text-center">
@@ -179,8 +286,9 @@ export function CartDrawer() {
                 </ul>
               )}
             </div>
+            )}
 
-            {items.length > 0 && (
+            {items.length > 0 && !placed && (
               <footer className="border-t border-latte/10 px-6 py-5">
                 <CouponBox />
                 {discount > 0 && (
@@ -201,6 +309,10 @@ export function CartDrawer() {
                     {formatPrice(total)}
                   </motion.span>
                 </div>
+                {table ? (
+                  <SendToKitchen table={table} onPlaced={setPlaced} />
+                ) : (
+                <>
                 <a
                   href={whatsappOrderLink(
                     cafe.phone,
@@ -217,6 +329,8 @@ export function CartDrawer() {
                 <p className="mt-2 text-center text-xs text-latte/50">
                   Sends all {count} item{count > 1 ? "s" : ""} in your cart to the cafe on WhatsApp
                 </p>
+                </>
+                )}
                 <button onClick={clear} className="mt-3 w-full text-center text-xs text-latte/50 hover:text-latte">
                   Clear cart
                 </button>

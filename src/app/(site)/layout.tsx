@@ -9,7 +9,7 @@ import { CartDrawer, CartToast } from "@/components/CartDrawer";
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const { cafe, categories, offers } = await getCafeData();
   return (
-    <CartProvider cafe={{ name: cafe.name, phone: cafe.phone }} offers={offers}>
+    <CartProvider cafe={{ id: cafe.id, name: cafe.name, phone: cafe.phone }} offers={offers}>
       <Navbar name={cafe.name} />
       {children}
       <Footer cafe={cafe} categories={categories} />

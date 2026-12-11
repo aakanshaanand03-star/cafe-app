@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
-import { ExternalLink, KeyRound, Loader2, LogOut, Ticket } from "lucide-react";
+import { ClipboardList, ExternalLink, KeyRound, Loader2, LogOut, QrCode, Ticket } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { publishChanges } from "@/app/admin/actions";
 import { OffersEditor, type AdminOffer, type PickerDish } from "@/components/admin/OffersEditor";
 import { inputClass } from "@/components/admin/ui";
+import { OrdersBoard } from "@/components/admin/OrdersBoard";
+import { TableQRCodes } from "@/components/admin/TableQRCodes";
 
 /** Signs the owner in (the session is remembered on this device), then shows the dashboard. */
 export function AdminApp() {
@@ -55,7 +57,7 @@ function Login() {
     <div className="mx-auto mt-[8svh] max-w-sm">
       <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">Owner dashboard</p>
       <h1 className="mt-3 font-display text-4xl text-foam">Welcome back</h1>
-      <p className="mt-2 text-sm text-latte/60">Sign in to update your offers.</p>
+      <p className="mt-2 text-sm text-latte/60">Sign in to see table orders and update your cafe.</p>
       <form onSubmit={submit} className="mt-8 space-y-4">
         <label className="block">
           <span className="mb-1.5 block text-sm text-latte/80">Email</span>
@@ -96,25 +98,34 @@ function Login() {
   );
 }
 
-type Tab = "offers" | "account";
+type Tab = "orders" | "offers" | "tables" | "account";
 
 function Dashboard({ session }: { session: Session }) {
   const supabase = getBrowserSupabase();
-  const [tab, setTab] = useState<Tab>("offers");
+  const [tab, setTab] = useState<Tab>("orders");
+  const [newOrders, setNewOrders] = useState(0);
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "error"; message: string }
-    | { status: "ready"; cafeId: string; cafeName: string; offers: AdminOffer[]; dishes: PickerDish[] }
+    | {
+        status: "ready";
+        cafeId: string;
+        cafeName: string;
+        tableCount: number;
+        offers: AdminOffer[];
+        dishes: PickerDish[];
+      }
   >({ status: "loading" });
 
   const load = useCallback(async () => {
-    const owner = await supabase.from("cafe_owners").select("cafe_id, cafes(name)").limit(1).maybeSingle();
+    const owner = await supabase.from("cafe_owners").select("cafe_id, cafes(name, table_count)").limit(1).maybeSingle();
     if (owner.error || !owner.data) {
       setState({ status: "error", message: "This account isn't linked to a cafe yet." });
       return;
     }
     const cafeId = owner.data.cafe_id as string;
-    const cafeName = (owner.data.cafes as unknown as { name: string } | null)?.name ?? "Your cafe";
+    const cafe = owner.data.cafes as unknown as { name: string; table_count: number } | null;
+    const cafeName = cafe?.name ?? "Your cafe";
     const [offers, items, categories] = await Promise.all([
       supabase.from("offers").select("*").eq("cafe_id", cafeId).order("created_at"),
       supabase
@@ -134,6 +145,7 @@ function Dashboard({ session }: { session: Session }) {
       status: "ready",
       cafeId,
       cafeName,
+      tableCount: cafe?.table_count ?? 10,
       offers: offers.data.map((o) => ({
         ...o,
         discount_value: o.discount_value == null ? null : Number(o.discount_value),
@@ -164,7 +176,7 @@ function Dashboard({ session }: { session: Session }) {
 
   return (
     <>
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex items-center justify-between gap-4 print:hidden">
         <div className="min-w-0">
           <p className="text-xs tracking-[0.3em] text-honey/80 uppercase">Owner dashboard</p>
           <h1 className="truncate font-display text-3xl text-foam">
@@ -180,10 +192,15 @@ function Dashboard({ session }: { session: Session }) {
         </Link>
       </header>
 
-      <nav className="mt-6 flex gap-2 border-b border-latte/10 pb-3" aria-label="Dashboard sections">
+      <nav
+        className="-mx-4 mt-6 flex gap-2 overflow-x-auto border-b border-latte/10 px-4 pb-3 sm:mx-0 sm:px-0 print:hidden"
+        aria-label="Dashboard sections"
+      >
         {(
           [
+            ["orders", "Orders", ClipboardList],
             ["offers", "Offers", Ticket],
+            ["tables", "Table QR", QrCode],
             ["account", "Account", KeyRound],
           ] as const
         ).map(([id, label, Icon]) => (
@@ -191,11 +208,16 @@ function Dashboard({ session }: { session: Session }) {
             key={id}
             onClick={() => setTab(id)}
             aria-current={tab === id ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors ${
+            className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors ${
               tab === id ? "bg-honey text-espresso" : "text-latte/70 hover:text-foam"
             }`}
           >
             <Icon className="h-4 w-4" /> {label}
+            {id === "orders" && newOrders > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e0533d] px-1 text-[11px] font-semibold text-white">
+                {newOrders}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -209,7 +231,14 @@ function Dashboard({ session }: { session: Session }) {
           </div>
         ) : state.status === "error" ? (
           <p className="rounded-2xl border border-latte/15 p-5 text-latte/80">{state.message}</p>
-        ) : (
+        ) : tab === "tables" ? (
+          <TableQRCodes
+            cafeId={state.cafeId}
+            cafeName={state.cafeName}
+            tableCount={state.tableCount}
+            onSaved={(n) => setState({ ...state, tableCount: n })}
+          />
+        ) : tab === "offers" ? (
           <OffersEditor
             cafeId={state.cafeId}
             offers={state.offers}
@@ -219,6 +248,12 @@ function Dashboard({ session }: { session: Session }) {
               await publish();
             }}
           />
+        ) : null}
+        {/* Kept mounted on every tab so new orders still chime while the owner edits offers. */}
+        {state.status === "ready" && (
+          <div hidden={tab !== "orders"}>
+            <OrdersBoard cafeId={state.cafeId} onNewCount={setNewOrders} />
+          </div>
         )}
       </section>
     </>

@@ -15,15 +15,13 @@
     "closes_at": "23:00:00",
     "hero_image_url": "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/interior.webp",
     "gallery_urls": [
-      "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/interior.webp",
-      "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/barista.webp",
-      "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/rooftop.webp",
-      "https://res.cloudinary.com/neyabn0m/image/upload/cafe-app/ambience/reading-nook.webp"
+      "/story/lake-dusk.webp",
+      "/story/sunset-terrace.webp",
+      "/story/rooftop-garden.webp"
     ],
     "tags": [
       "Free Wi-Fi",
       "Study friendly",
-      "Pet friendly",
       "Rooftop seating",
       "UPI accepted"
     ],

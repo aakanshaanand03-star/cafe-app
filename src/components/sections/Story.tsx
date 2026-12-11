@@ -4,7 +4,8 @@ import type { Cafe } from "@/lib/types";
 import { formatTime } from "@/lib/hours";
 import { Reveal } from "@/components/Reveal";
 
-const captions = ["Warm corners", "Pulled with love", "Sunsets on the lake", "Your reading nook"];
+// One caption per gallery photo, in order: the tall lake shot first, then the two terrace shots.
+const captions = ["Sunsets on the lake", "Warm corners", "Pulled with love"];
 
 /** Who we are: the cafe's story, what makes it cozy, and a peek inside. */
 export function Story({ cafe, dishCount }: { cafe: Cafe; dishCount: number }) {
@@ -36,7 +37,9 @@ export function Story({ cafe, dishCount }: { cafe: Cafe; dishCount: number }) {
           {stats.map((s) => (
             <div key={s.label}>
               <dt className="sr-only">{s.label}</dt>
-              <dd className="font-display text-xl text-foam sm:text-2xl md:text-3xl">{s.value}</dd>
+              <dd className="font-display text-lg whitespace-nowrap text-foam sm:text-2xl lg:text-[1.65rem]">
+                {s.value}
+              </dd>
               <dd className="mt-1 text-xs text-latte/55">{s.label}</dd>
             </div>
           ))}
@@ -56,7 +59,7 @@ export function Story({ cafe, dishCount }: { cafe: Cafe; dishCount: number }) {
           <Reveal
             key={src}
             delay={i * 0.1}
-            className={`group relative overflow-hidden rounded-3xl ${i === 0 ? "row-span-2 aspect-[3/4] h-full" : "aspect-square"}`}
+            className={`group relative overflow-hidden rounded-3xl ${i === 0 ? "row-span-2" : "aspect-square"}`}
           >
             <Image
               src={src}

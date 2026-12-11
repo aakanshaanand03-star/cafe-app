@@ -508,7 +508,7 @@ function OfferForm({
                 min={1}
                 value={d.value}
                 onChange={(e) => set("value", e.target.value)}
-                placeholder="129"
+                placeholder="69"
                 className={inputClass}
               />
             </Field>

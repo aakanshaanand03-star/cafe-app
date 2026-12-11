@@ -5,7 +5,7 @@ import { SetTable } from "@/components/SetTable";
 
 export const metadata: Metadata = { title: "Order from your table", robots: { index: false } };
 
-/** Where a table's QR code points: remembers the table on this phone, then opens the menu. */
+/** Where a table's QR code points: remembers the table on this phone, then opens the website. */
 export default function TablePage({ params }: PageProps<"/t/[table]">) {
   return (
     <Suspense fallback={<Welcome />}>
@@ -32,7 +32,7 @@ function Welcome({ table }: { table?: number }) {
       <div>
         <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">Welcome</p>
         <h1 className="mt-3 font-display text-5xl text-foam">{table ? `Table ${table}` : "Your table"}</h1>
-        <p className="mt-3 text-latte/60">Opening the menu…</p>
+        <p className="mt-3 text-latte/60">Opening the cafe…</p>
       </div>
     </main>
   );

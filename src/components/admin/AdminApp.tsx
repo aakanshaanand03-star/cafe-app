@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
-import { ClipboardList, ExternalLink, KeyRound, Loader2, LogOut, QrCode, Ticket } from "lucide-react";
+import { ExternalLink, KeyRound, Loader2, LogOut, QrCode, Ticket } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { publishChanges } from "@/app/admin/actions";
 import { OffersEditor, type AdminOffer, type PickerDish } from "@/components/admin/OffersEditor";
 import { inputClass } from "@/components/admin/ui";
-import { OrdersBoard } from "@/components/admin/OrdersBoard";
 import { TableQRCodes } from "@/components/admin/TableQRCodes";
 
 /** Signs the owner in (the session is remembered on this device), then shows the dashboard. */
@@ -57,7 +56,7 @@ function Login() {
     <div className="mx-auto mt-[8svh] max-w-sm">
       <p className="text-xs tracking-[0.35em] text-honey/80 uppercase">Owner dashboard</p>
       <h1 className="mt-3 font-display text-4xl text-foam">Welcome back</h1>
-      <p className="mt-2 text-sm text-latte/60">Sign in to see table orders and update your cafe.</p>
+      <p className="mt-2 text-sm text-latte/60">Sign in to update your offers and table QR codes.</p>
       <form onSubmit={submit} className="mt-8 space-y-4">
         <label className="block">
           <span className="mb-1.5 block text-sm text-latte/80">Email</span>
@@ -98,12 +97,11 @@ function Login() {
   );
 }
 
-type Tab = "orders" | "offers" | "tables" | "account";
+type Tab = "offers" | "tables" | "account";
 
 function Dashboard({ session }: { session: Session }) {
   const supabase = getBrowserSupabase();
-  const [tab, setTab] = useState<Tab>("orders");
-  const [newOrders, setNewOrders] = useState(0);
+  const [tab, setTab] = useState<Tab>("offers");
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "error"; message: string }
@@ -198,7 +196,6 @@ function Dashboard({ session }: { session: Session }) {
       >
         {(
           [
-            ["orders", "Orders", ClipboardList],
             ["offers", "Offers", Ticket],
             ["tables", "Table QR", QrCode],
             ["account", "Account", KeyRound],
@@ -213,11 +210,6 @@ function Dashboard({ session }: { session: Session }) {
             }`}
           >
             <Icon className="h-4 w-4" /> {label}
-            {id === "orders" && newOrders > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e0533d] px-1 text-[11px] font-semibold text-white">
-                {newOrders}
-              </span>
-            )}
           </button>
         ))}
       </nav>
@@ -238,7 +230,7 @@ function Dashboard({ session }: { session: Session }) {
             tableCount={state.tableCount}
             onSaved={(n) => setState({ ...state, tableCount: n })}
           />
-        ) : tab === "offers" ? (
+        ) : (
           <OffersEditor
             cafeId={state.cafeId}
             offers={state.offers}
@@ -248,12 +240,6 @@ function Dashboard({ session }: { session: Session }) {
               await publish();
             }}
           />
-        ) : null}
-        {/* Kept mounted on every tab so new orders still chime while the owner edits offers. */}
-        {state.status === "ready" && (
-          <div hidden={tab !== "orders"}>
-            <OrdersBoard cafeId={state.cafeId} onNewCount={setNewOrders} />
-          </div>
         )}
       </section>
     </>

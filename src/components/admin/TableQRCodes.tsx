@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { Download, Loader2, Printer } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { inputClass } from "@/components/admin/ui";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * One QR code per table. Scanning opens /t/<table> on this website, which puts the
@@ -26,8 +27,9 @@ export function TableQRCodes({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [codes, setCodes] = useState<{ table: number; url: string; svg: string }[]>([]);
-  // The QR codes point at whichever address this dashboard is open on.
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  // The QR codes always point at the cafe's own web address (set once the domain is connected),
+  // whichever link this dashboard happens to be opened on.
+  const origin = SITE_URL ?? (typeof window === "undefined" ? "" : window.location.origin);
 
   useEffect(() => {
     let cancelled = false;

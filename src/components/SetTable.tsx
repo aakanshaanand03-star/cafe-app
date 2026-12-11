@@ -9,7 +9,7 @@ export function SetTable({ table }: { table: number }) {
   const router = useRouter();
   useEffect(() => {
     setTable(table);
-    router.replace("/menu");
+    router.replace("/");
   }, [table, router]);
   return null;
 }

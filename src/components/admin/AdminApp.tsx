@@ -13,7 +13,7 @@ import { CustomerReplies } from "@/components/admin/CustomerReplies";
 import { OrdersBoard } from "@/components/admin/OrdersBoard";
 
 /** Signs the owner in (the session is remembered on this device), then shows the dashboard. */
-export function AdminApp() {
+export function AdminApp({ accessCode }: { accessCode: string | null }) {
   const supabase = getBrowserSupabase();
   // undefined = still checking this device for a saved sign-in.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -30,7 +30,7 @@ export function AdminApp() {
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : session ? (
-        <Dashboard session={session} />
+        <Dashboard session={session} accessCode={accessCode} />
       ) : (
         <Login />
       )}
@@ -101,7 +101,7 @@ function Login() {
 
 type Tab = "orders" | "replies" | "offers" | "tables" | "account";
 
-function Dashboard({ session }: { session: Session }) {
+function Dashboard({ session, accessCode }: { session: Session; accessCode: string | null }) {
   const supabase = getBrowserSupabase();
   const [tab, setTab] = useState<Tab>("orders");
   const [newOrders, setNewOrders] = useState(0);
@@ -240,6 +240,7 @@ function Dashboard({ session }: { session: Session }) {
             cafeId={state.cafeId}
             cafeName={state.cafeName}
             tableCount={state.tableCount}
+            accessCode={accessCode}
             onSaved={(n) => setState({ ...state, tableCount: n })}
           />
         ) : (

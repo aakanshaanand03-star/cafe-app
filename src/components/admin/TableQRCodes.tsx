@@ -15,11 +15,14 @@ export function TableQRCodes({
   cafeId,
   cafeName,
   tableCount,
+  accessCode,
   onSaved,
 }: {
   cafeId: string;
   cafeName: string;
   tableCount: number;
+  /** The private demo key: QR codes carry it so a scan opens the site without the "Private demo" page. */
+  accessCode: string | null;
   onSaved: (count: number) => void;
 }) {
   const supabase = getBrowserSupabase();
@@ -35,7 +38,7 @@ export function TableQRCodes({
     let cancelled = false;
     Promise.all(
       Array.from({ length: tableCount }, async (_, i) => {
-        const url = `${origin}/t/${i + 1}`;
+        const url = `${origin}/t/${i + 1}${accessCode ? `?access=${encodeURIComponent(accessCode)}` : ""}`;
         const svg = await QRCode.toString(url, {
           type: "svg",
           margin: 1,
@@ -48,7 +51,7 @@ export function TableQRCodes({
     return () => {
       cancelled = true;
     };
-  }, [tableCount, origin]);
+  }, [tableCount, origin, accessCode]);
 
   const save = async () => {
     const n = Number(count);
@@ -104,8 +107,8 @@ export function TableQRCodes({
       </div>
       {message && <p className="mt-2 text-sm text-[#f0a58a] print:hidden">{message}</p>}
       <p className="mt-3 text-xs text-latte/50 print:hidden">
-        Stick one on each table. Customers scan, pick dishes and tap “Send order to kitchen”; the order appears in the
-        Orders tab with the table number. Codes point to <span className="text-latte/80">{origin}</span>.
+        Stick one on each table. Customers scan, pick dishes and tap “Order now”; the order comes to your WhatsApp and
+        the Orders tab with the table number. Codes point to <span className="text-latte/80">{origin}</span>.
       </p>
 
       <ul className="print-area mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 print:mt-0 print:grid-cols-2 print:gap-6">

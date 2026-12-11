@@ -1,9 +1,12 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import demoData from "./demo-data.json";
 import type { CafeData } from "./types";
 
 const CAFE_SLUG = "brew-and-bloom";
+
+/** Cache tag for everything getCafeData loads; the owner's admin page expires it after each save. */
+export const CAFE_DATA_TAG = "cafe-data";
 
 export const slugify = (name: string) =>
   name
@@ -14,12 +17,13 @@ export const slugify = (name: string) =>
 
 /**
  * Loads the cafe, menu and offers from Supabase.
- * Cached for a few minutes so the site stays fast, while menu edits still show up quickly.
+ * Cached for a few minutes so the site stays fast; edits from the admin page expire the cache right away.
  * Falls back to the bundled demo data if Supabase is not configured or unreachable.
  */
 export async function getCafeData(): Promise<CafeData> {
   "use cache";
   cacheLife("minutes");
+  cacheTag(CAFE_DATA_TAG);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

@@ -68,9 +68,22 @@ export type Offer = {
   ends_at: string | null;
 };
 
+/** One guest review as shown on the website (first name only). */
+export type PublicReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  customer_name: string | null;
+  created_at: string;
+};
+
+/** The cafe's rating out of 5 from customers who completed an order, plus the latest comments. */
+export type ReviewSummary = { average: number | null; count: number; latest: PublicReview[] };
+
 export type CafeData = {
   cafe: Cafe;
   categories: MenuCategory[];
   items: MenuItem[];
   offers: Offer[];
+  reviews: ReviewSummary;
 };

@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   QrCode,
+  Star,
   Ticket,
   Users,
   UtensilsCrossed,
@@ -24,6 +25,7 @@ import { MenuEditor } from "@/components/admin/MenuEditor";
 import { Customers } from "@/components/admin/Customers";
 import { CustomerReplies } from "@/components/admin/CustomerReplies";
 import { OrdersBoard } from "@/components/admin/OrdersBoard";
+import { Reviews } from "@/components/admin/Reviews";
 
 /** Signs the owner in (the session is remembered on this device), then shows the dashboard. */
 export function AdminApp({ accessCode, autoWhatsApp }: { accessCode: string | null; autoWhatsApp: boolean }) {
@@ -112,7 +114,7 @@ function Login() {
   );
 }
 
-type Tab = "orders" | "menu" | "customers" | "replies" | "offers" | "tables" | "account";
+type Tab = "orders" | "menu" | "customers" | "reviews" | "replies" | "offers" | "tables" | "account";
 
 function Dashboard({
   session,
@@ -223,6 +225,7 @@ function Dashboard({
             ["orders", "Orders", ClipboardList],
             ["menu", "Menu", UtensilsCrossed],
             ["customers", "Customers", Users],
+            ["reviews", "Reviews", Star],
             ["replies", "Replies", MessageCircle],
             ["offers", "Offers", Ticket],
             ["tables", "Table QR", QrCode],
@@ -266,6 +269,8 @@ function Dashboard({
           />
         ) : tab === "customers" ? (
           <Customers cafeId={state.cafeId} cafeName={state.cafeName} />
+        ) : tab === "reviews" ? (
+          <Reviews cafeId={state.cafeId} onChanged={publish} />
         ) : tab === "replies" ? (
           <CustomerReplies cafeId={state.cafeId} />
         ) : tab === "tables" ? (

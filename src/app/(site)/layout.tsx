@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer, CartToast } from "@/components/CartDrawer";
 import { LocalBusinessJsonLd } from "@/components/LocalBusinessJsonLd";
+import { ReviewPrompt } from "@/components/ReviewPrompt";
 
 /** The customer-facing site: header, cart and footer around every page. */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
@@ -25,6 +26,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <Footer cafe={cafe} categories={categories} />
       <CartDrawer />
       <CartToast />
+      <ReviewPrompt />
     </CartProvider>
   );
 }

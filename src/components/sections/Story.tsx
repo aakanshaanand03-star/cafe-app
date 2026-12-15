@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { Star } from "lucide-react";
-import type { Cafe } from "@/lib/types";
+import type { Cafe, ReviewSummary } from "@/lib/types";
+import { Stars } from "@/components/StarRating";
 import { formatTime } from "@/lib/hours";
 import { Reveal } from "@/components/Reveal";
 
@@ -8,9 +8,12 @@ import { Reveal } from "@/components/Reveal";
 const captions = ["Sunsets on the lake", "Warm corners", "Pulled with love"];
 
 /** Who we are: the cafe's story, what makes it cozy, and a peek inside. */
-export function Story({ cafe, dishCount }: { cafe: Cafe; dishCount: number }) {
+export function Story({ cafe, dishCount, reviews }: { cafe: Cafe; dishCount: number; reviews: ReviewSummary }) {
   const stats = [
-    { value: cafe.rating ? `${cafe.rating}★` : "New", label: "Guest rating" },
+    {
+      value: reviews.average ? `${reviews.average.toFixed(1)}★` : "New",
+      label: reviews.count ? `Rating from ${reviews.count} guest${reviews.count > 1 ? "s" : ""}` : "Guest rating",
+    },
     { value: String(dishCount), label: "Dishes on the menu" },
     { value: `${formatTime(cafe.opens_at)}–${formatTime(cafe.closes_at)}`, label: "Open every day" },
   ];
@@ -44,12 +47,12 @@ export function Story({ cafe, dishCount }: { cafe: Cafe; dishCount: number }) {
             </div>
           ))}
         </dl>
-        {cafe.rating && (
-          <p className="mt-6 flex items-center gap-1 text-honey" aria-label={`Rated ${cafe.rating} out of 5`}>
-            {Array.from({ length: 5 }, (_, i) => (
-              <Star key={i} className={`h-4 w-4 ${i < Math.round(cafe.rating!) ? "fill-honey" : ""}`} />
-            ))}
-            <span className="ml-2 text-xs text-latte/60">Loved by students, couples and coffee nerds</span>
+        {reviews.average && (
+          <p className="mt-6 flex items-center gap-2">
+            <Stars value={reviews.average} />
+            <span className="text-xs text-latte/60">
+              {reviews.average.toFixed(1)} out of 5 · rated by guests after their orders
+            </span>
           </p>
         )}
       </Reveal>

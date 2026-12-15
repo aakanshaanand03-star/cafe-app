@@ -1,9 +1,13 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import demoData from "./demo-data.json";
-import type { CafeData } from "./types";
+import type { CafeData, ReviewSummary } from "./types";
 
 const CAFE_SLUG = "brew-and-bloom";
+
+const NO_REVIEWS: ReviewSummary = { average: null, count: 0, latest: [] };
+/** The bundled demo cafe, used when Supabase isn't set up or can't be reached. */
+const DEMO = { ...demoData, reviews: NO_REVIEWS } as CafeData;
 
 /** Cache tag for everything getCafeData loads; the owner's admin page expires it after each save. */
 export const CAFE_DATA_TAG = "cafe-data";
@@ -27,7 +31,7 @@ export async function getCafeData(): Promise<CafeData> {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return demoData as CafeData;
+  if (!url || !key) return DEMO;
 
   try {
     const supabase = createClient(url, key, {
@@ -36,7 +40,7 @@ export async function getCafeData(): Promise<CafeData> {
     const { data: cafe, error } = await supabase.from("cafes").select("*").eq("slug", CAFE_SLUG).single();
     if (error || !cafe) throw error ?? new Error("Cafe not found");
 
-    const [categories, items, offers] = await Promise.all([
+    const [categories, items, offers, summary, latest] = await Promise.all([
       supabase
         .from("menu_categories")
         .select("id,name,emoji,description,image_url,sort_order")
@@ -56,11 +60,27 @@ export async function getCafeData(): Promise<CafeData> {
         )
         .eq("cafe_id", cafe.id)
         .order("created_at"),
+      supabase.rpc("review_summary", { p_cafe_id: cafe.id }),
+      supabase
+        .from("reviews")
+        .select("id,rating,comment,customer_name,created_at")
+        .eq("cafe_id", cafe.id)
+        .not("comment", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(6),
     ]);
     if (categories.error || items.error || offers.error) throw categories.error ?? items.error ?? offers.error;
 
+    // Reviews are a bonus: if they can't load, the rest of the site still shows.
+    const totals = summary.data?.[0] as { average: number | string | null; total: number } | undefined;
+    const reviews: ReviewSummary =
+      totals && totals.total > 0
+        ? { average: Number(totals.average), count: totals.total, latest: latest.data ?? [] }
+        : NO_REVIEWS;
+
     return {
       cafe,
+      reviews,
       categories: categories.data.map((c) => ({ ...c, slug: slugify(c.name) })),
       items: items.data.map((i) => ({ ...i, price: Number(i.price) })),
       offers: offers.data.map((o) => ({
@@ -70,6 +90,6 @@ export async function getCafeData(): Promise<CafeData> {
     };
   } catch (err) {
     console.error("Falling back to demo data:", err);
-    return demoData as CafeData;
+    return DEMO;
   }
 }

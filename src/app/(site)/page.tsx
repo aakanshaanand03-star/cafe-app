@@ -9,6 +9,7 @@ import { CategoryGrid } from "@/components/menu/CategoryGrid";
 import { Offers } from "@/components/sections/Offers";
 import { Story } from "@/components/sections/Story";
 import { Visit } from "@/components/sections/Visit";
+import { GuestReviews } from "@/components/sections/GuestReviews";
 import { Reveal } from "@/components/Reveal";
 import { areaOf } from "@/lib/site";
 
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const { cafe, categories, items, offers } = await getCafeData();
+  const { cafe, categories, items, offers, reviews } = await getCafeData();
 
   const signatures = HOME_SIGNATURES.map((slug, i) => {
     const category = categories.find((c) => c.slug === slug);
@@ -72,8 +73,14 @@ export default async function Home() {
       )}
 
       <section id="story" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 py-24">
-        <Story cafe={cafe} dishCount={items.length} />
+        <Story cafe={cafe} dishCount={items.length} reviews={reviews} />
       </section>
+
+      {reviews.average && (
+        <section id="reviews" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 py-16">
+          <GuestReviews reviews={reviews} />
+        </section>
+      )}
 
       <section id="visit" className="scroll-mt-24 lg:scroll-mt-20 mx-auto max-w-7xl px-6 pt-12 pb-24">
         <Visit cafe={cafe} />

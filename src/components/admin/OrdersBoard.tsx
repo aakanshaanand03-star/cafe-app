@@ -21,6 +21,7 @@ import { formatPrice } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/icons";
 import { drawThanksPoster } from "@/components/admin/cards";
 import { sendWhatsApp } from "@/app/admin/actions";
+import { SITE_URL } from "@/lib/site";
 
 type Status = "new" | "confirmed" | "served" | "paid" | "cancelled";
 type Order = {
@@ -42,6 +43,7 @@ type Order = {
   total: number;
   status: Status;
   created_at: string;
+  review_token: string;
 };
 type CafeInfo = { name: string; instagram: string | null; place: string };
 
@@ -102,6 +104,9 @@ function billText(o: Order, paid: boolean) {
   ].join("\n");
 }
 
+/** The order's private "rate us" page: 1 to 5 stars, only once, only after the order is complete. */
+const reviewLink = (o: Order) => `${SITE_URL ?? window.location.origin}/review/${o.review_token}`;
+
 /** What each step sends to the customer on WhatsApp. */
 function messages(o: Order, cafe: CafeInfo, opts: { minutes: number; paid: boolean }) {
   const by = clock(new Date(Date.now() + opts.minutes * 60_000));
@@ -128,9 +133,17 @@ function messages(o: Order, cafe: CafeInfo, opts: { minutes: number; paid: boole
       "",
       "Enjoy your meal! ☕",
     ].join("\n"),
-    thanks: `💛 *Thank you for visiting ${cafe.name}!*\n\nWe hope you enjoyed your food. Visit again soon! ☕${
-      cafe.instagram ? `\n\n📸 instagram.com/${cafe.instagram}` : ""
-    }`,
+    thanks: [
+      `💛 *Thank you for visiting ${cafe.name}!*`,
+      "",
+      `${hello(o)}We hope you enjoyed your food.`,
+      "",
+      "⭐ *How was it?* Rate us in 5 seconds:",
+      reviewLink(o),
+      "",
+      "Visit again soon! ☕",
+      ...(cafe.instagram ? ["", `📸 instagram.com/${cafe.instagram}`] : []),
+    ].join("\n"),
   };
 }
 
@@ -606,7 +619,7 @@ export function OrdersBoard({
                         disabled={!cafe || busy}
                         className="flex items-center gap-2 rounded-full border border-[#25D366]/50 px-4 py-2 text-xs text-[#5ee08f]"
                       >
-                        <WhatsAppIcon className="h-3.5 w-3.5" /> Say thanks
+                        <WhatsAppIcon className="h-3.5 w-3.5" /> Thank &amp; ask for rating
                       </button>
                       <button
                         onClick={sharePoster}

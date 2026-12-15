@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { AlertCircle, Banknote, CheckCircle2, Smartphone } from "lucide-react";
+import { rememberOrder } from "@/lib/reviews";
 import { useCart } from "@/lib/cart";
 import { useTable } from "@/lib/table";
 import { formatPrice, whatsappOrderLink, type Payment } from "@/lib/whatsapp";
@@ -88,7 +89,12 @@ export function Checkout() {
         p_coupon_code: couponInfo?.code ?? null,
         p_discount: discount,
       })
-      .then(({ error }) => error && console.warn("Order not logged:", error.message));
+      .then(({ data, error }) => {
+        if (error) return console.warn("Order not logged:", error.message);
+        // Remember the order's private review link, so this phone can ask for a rating once it's complete.
+        const token = (data as { review_token?: string }[] | null)?.[0]?.review_token;
+        if (token) rememberOrder(token, ref);
+      });
   };
 
   if (done) {

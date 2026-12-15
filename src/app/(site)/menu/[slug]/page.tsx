@@ -17,8 +17,9 @@ export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): P
   const { cafe, categories } = await getCafeData();
   const category = categories.find((c) => c.slug === slug);
   return {
-    title: category ? `${category.name} · ${cafe.name}` : cafe.name,
+    title: category ? `${category.name} · ${cafe.name}, ${cafe.city ?? "Bhopal"}` : cafe.name,
     description: category?.description ?? undefined,
+    alternates: { canonical: `/menu/${slug}` },
   };
 }
 

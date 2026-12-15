@@ -3,8 +3,10 @@ import { getCafeData } from "@/lib/data";
 import { CategoryGrid } from "@/components/menu/CategoryGrid";
 
 export const metadata: Metadata = {
-  title: "Menu · Brew & Bloom",
-  description: "Chai, coffee, burgers, pizza, sandwiches, noodles, momos and waffles at Brew & Bloom, Bhopal.",
+  title: "Menu & Prices · Brew & Bloom, Bhopal",
+  description:
+    "Full menu with prices: chai, coffee, burgers, pizza, sandwiches, noodles, momos and waffles at Brew & Bloom, Bhopal.",
+  alternates: { canonical: "/menu" },
 };
 
 export default async function MenuPage() {

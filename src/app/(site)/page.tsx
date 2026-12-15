@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getCafeData } from "@/lib/data";
@@ -9,6 +10,21 @@ import { Offers } from "@/components/sections/Offers";
 import { Story } from "@/components/sections/Story";
 import { Visit } from "@/components/sections/Visit";
 import { Reveal } from "@/components/Reveal";
+import { areaOf } from "@/lib/site";
+
+/** Says where the cafe is, in the words people search with ("cafe in Patel Nagar, Bhopal"). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { cafe } = await getCafeData();
+  const place = [areaOf(cafe.address), cafe.city].filter(Boolean).join(", ");
+  const title = `${cafe.name} · Cafe in ${place || "your city"} | Coffee, Chai & Snacks`;
+  const description = `${cafe.name} is a cozy cafe in ${place}: hand-brewed coffee, kulhad chai, burgers, pizza, momos and waffles at student-friendly prices. See the menu, today's offers and order from your table.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: "/" },
+    openGraph: { title, description, url: "/", images: cafe.hero_image_url ? [cafe.hero_image_url] : undefined },
+  };
+}
 
 export default async function Home() {
   const { cafe, categories, items, offers } = await getCafeData();

@@ -26,7 +26,7 @@ import { CustomerReplies } from "@/components/admin/CustomerReplies";
 import { OrdersBoard } from "@/components/admin/OrdersBoard";
 
 /** Signs the owner in (the session is remembered on this device), then shows the dashboard. */
-export function AdminApp({ accessCode }: { accessCode: string | null }) {
+export function AdminApp({ accessCode, autoWhatsApp }: { accessCode: string | null; autoWhatsApp: boolean }) {
   const supabase = getBrowserSupabase();
   // undefined = still checking this device for a saved sign-in.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -43,7 +43,7 @@ export function AdminApp({ accessCode }: { accessCode: string | null }) {
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : session ? (
-        <Dashboard session={session} accessCode={accessCode} />
+        <Dashboard session={session} accessCode={accessCode} autoWhatsApp={autoWhatsApp} />
       ) : (
         <Login />
       )}
@@ -114,7 +114,15 @@ function Login() {
 
 type Tab = "orders" | "menu" | "customers" | "replies" | "offers" | "tables" | "account";
 
-function Dashboard({ session, accessCode }: { session: Session; accessCode: string | null }) {
+function Dashboard({
+  session,
+  accessCode,
+  autoWhatsApp,
+}: {
+  session: Session;
+  accessCode: string | null;
+  autoWhatsApp: boolean;
+}) {
   const supabase = getBrowserSupabase();
   const [tab, setTab] = useState<Tab>("orders");
   const [newOrders, setNewOrders] = useState(0);
@@ -282,7 +290,7 @@ function Dashboard({ session, accessCode }: { session: Session; accessCode: stri
         {/* Kept mounted on every tab so new orders still chime while the owner is elsewhere. */}
         {state.status === "ready" && (
           <div hidden={tab !== "orders"}>
-            <OrdersBoard cafeId={state.cafeId} onNewCount={setNewOrders} />
+            <OrdersBoard cafeId={state.cafeId} onNewCount={setNewOrders} autoWhatsApp={autoWhatsApp} />
           </div>
         )}
       </section>

@@ -9,9 +9,12 @@ import { CartDrawer, CartToast } from "@/components/CartDrawer";
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const { cafe, categories, items, offers } = await getCafeData();
   const menu = items.filter((i) => i.is_available).map(({ id, name, price }) => ({ id, name, price }));
+  // Orders can go to a different WhatsApp number than the cafe's own (e.g. the WhatsApp Business number that
+  // sends automatic replies): the customer's order message is what lets that number reply for 24 hours.
+  const orderPhone = process.env.WHATSAPP_ORDER_NUMBER?.replace(/\D/g, "") || cafe.phone;
   return (
     <CartProvider
-      cafe={{ id: cafe.id, name: cafe.name, phone: cafe.phone, upiId: cafe.upi_id }}
+      cafe={{ id: cafe.id, name: cafe.name, phone: orderPhone, upiId: cafe.upi_id }}
       offers={offers}
       menu={menu}
     >

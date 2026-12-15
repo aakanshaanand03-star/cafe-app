@@ -2,11 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Banknote, BellRing, Check, Clock, Image as ImageIcon, Loader2, Phone, Smartphone, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Banknote,
+  BellRing,
+  Check,
+  CheckCircle2,
+  Clock,
+  Image as ImageIcon,
+  Loader2,
+  Phone,
+  Smartphone,
+  X,
+  Zap,
+} from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { formatPrice } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/icons";
 import { drawThanksPoster } from "@/components/admin/cards";
+import { sendWhatsApp } from "@/app/admin/actions";
 
 type Status = "new" | "confirmed" | "served" | "paid" | "cancelled";
 type Order = {
@@ -147,8 +161,18 @@ function chime() {
  * 1. Confirm: pick a preparation time; the customer gets "thanks, your food is being prepared" with the bill.
  * 2. Food ready: the customer gets "kindly collect it from the counter" (and "pay in cash" if not paid).
  * 3. Collected (and cash received): the order is completed; a thank-you message and poster can follow.
+ * With automatic WhatsApp set up, each message goes straight from the cafe's WhatsApp Business number;
+ * otherwise (or if WhatsApp refuses) the owner's own WhatsApp opens with the message typed in.
  */
-export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount: (n: number) => void }) {
+export function OrdersBoard({
+  cafeId,
+  onNewCount,
+  autoWhatsApp,
+}: {
+  cafeId: string;
+  onNewCount: (n: number) => void;
+  autoWhatsApp: boolean;
+}) {
   const supabase = getBrowserSupabase();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [cafe, setCafe] = useState<CafeInfo | null>(null);
@@ -162,6 +186,15 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
   // Per new order: the preparation time picked, and (for UPI orders) whether the money has arrived.
   const [prep, setPrep] = useState<Record<string, number>>({});
   const [upiSeen, setUpiSeen] = useState<Record<string, boolean>>({});
+  // Automatic WhatsApp: the last message sent (for the toast), and messages WhatsApp refused, per order.
+  const [sent, setSent] = useState<{ key: number; text: string } | null>(null);
+  const [failed, setFailed] = useState<Record<string, { reason: string; text: string; changes?: Partial<Order> }>>({});
+
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(() => setSent(null), 4000);
+    return () => clearTimeout(timer);
+  }, [sent]);
 
   const load = useCallback(async () => {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -234,14 +267,60 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
     setBusyId(null);
   };
   const paidNow = () => ({ is_paid: true, paid_at: new Date().toISOString() });
+  const clearFailed = (id: string) =>
+    setFailed((f) => {
+      const next = { ...f };
+      delete next[id];
+      return next;
+    });
+
+  /**
+   * Sends a message to the customer, then saves the order's new step. With automatic WhatsApp the message
+   * goes out from the business number and the step is saved only once WhatsApp accepts it.
+   */
+  const deliver = async (order: Order, text: string, changes?: Partial<Order>) => {
+    if (!autoWhatsApp) {
+      openChat(order.customer_phone, text);
+      if (changes) save(order, changes);
+      return;
+    }
+    setBusyId(order.id);
+    clearFailed(order.id);
+    let result: Awaited<ReturnType<typeof sendWhatsApp>>;
+    try {
+      const { data } = await supabase.auth.getSession();
+      result = data.session
+        ? await sendWhatsApp(data.session.access_token, order.id, text)
+        : { ok: false, reason: "Please sign in again." };
+    } catch {
+      result = { ok: false, reason: "Couldn't reach the server. Check the internet and try again." };
+    }
+    if (result.ok) {
+      const note = `Sent to ${order.customer_name ?? prettyPhone(order.customer_phone)} on WhatsApp`;
+      setSent((prev) => ({ key: (prev?.key ?? 0) + 1, text: note }));
+      if (changes) await save(order, changes);
+      else setBusyId(null);
+    } else {
+      setFailed((f) => ({ ...f, [order.id]: { reason: result.reason, text, changes } }));
+      setBusyId(null);
+    }
+  };
+
+  /** When WhatsApp refused: send the same message from the owner's own WhatsApp instead. */
+  const sendMyself = (order: Order) => {
+    const f = failed[order.id];
+    if (!f) return;
+    clearFailed(order.id);
+    openChat(order.customer_phone, f.text);
+    if (f.changes) save(order, f.changes);
+  };
 
   /** Step 1: tell the customer it's being prepared (with the time and the bill). */
   const confirm = (order: Order) => {
     if (!cafe) return;
     const minutes = prep[order.id] ?? 15;
     const paid = order.payment_method === "online" && !!upiSeen[order.id];
-    openChat(order.customer_phone, messages(order, cafe, { minutes, paid }).confirm);
-    save(order, {
+    deliver(order, messages(order, cafe, { minutes, paid }).confirm, {
       status: "confirmed",
       prep_minutes: minutes,
       confirmed_at: new Date().toISOString(),
@@ -252,8 +331,7 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
   /** Step 2: tell the customer to collect the food from the counter. */
   const ready = (order: Order) => {
     if (!cafe) return;
-    openChat(order.customer_phone, messages(order, cafe, { minutes: 0, paid: order.is_paid }).ready);
-    save(order, { status: "served" });
+    deliver(order, messages(order, cafe, { minutes: 0, paid: order.is_paid }).ready, { status: "served" });
   };
 
   /** Step 3: picked up (and paid). Stays on the list until "Done" so thanks can still be sent. */
@@ -262,8 +340,7 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
     save(order, { status: "paid", ...(order.is_paid ? {} : paidNow()) });
   };
 
-  const sayThanks = (order: Order) =>
-    cafe && openChat(order.customer_phone, messages(order, cafe, { minutes: 0, paid: true }).thanks);
+  const sayThanks = (order: Order) => cafe && deliver(order, messages(order, cafe, { minutes: 0, paid: true }).thanks);
 
   const sharePoster = async () => {
     if (!cafe) return;
@@ -357,6 +434,13 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
       <p className="mt-3 flex items-center gap-1.5 text-xs text-latte/45">
         <BellRing className="h-3.5 w-3.5" /> New orders appear here with a chime. Keep this page open.
       </p>
+      {autoWhatsApp && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-[#5ee08f]">
+          <Zap className="mt-px h-3.5 w-3.5 shrink-0" />
+          Automatic WhatsApp is on: each button sends the message straight to the customer from your WhatsApp Business
+          number.
+        </p>
+      )}
 
       {shown.length === 0 ? (
         <p className="mt-10 text-center text-latte/50">
@@ -484,7 +568,11 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                           onClick={() => (o.status === "new" ? confirm(o) : ready(o))}
                           className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 py-2.5 text-sm font-medium text-black disabled:opacity-60"
                         >
-                          <WhatsAppIcon className="h-4 w-4" />
+                          {busy && autoWhatsApp ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <WhatsAppIcon className="h-4 w-4" />
+                          )}
                           {o.status === "new" ? "Confirm · send time & bill" : "Food ready · tell customer"}
                         </button>
                       )}
@@ -515,7 +603,7 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         onClick={() => sayThanks(o)}
-                        disabled={!cafe}
+                        disabled={!cafe || busy}
                         className="flex items-center gap-2 rounded-full border border-[#25D366]/50 px-4 py-2 text-xs text-[#5ee08f]"
                       >
                         <WhatsAppIcon className="h-3.5 w-3.5" /> Say thanks
@@ -542,12 +630,54 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                       )}
                     </div>
                   )}
+                  {failed[o.id] && (
+                    <div
+                      role="alert"
+                      className="mt-3 rounded-xl border border-[#f0a58a]/40 bg-[#f0a58a]/10 p-3 text-xs"
+                    >
+                      <p className="flex items-start gap-1.5 text-[#f0c2b0]">
+                        <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          <span className="font-medium text-[#f0a58a]">Not sent.</span> {failed[o.id].reason}
+                        </span>
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <button
+                          onClick={() => sendMyself(o)}
+                          className="flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 font-medium text-black"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" /> Send from my WhatsApp instead
+                        </button>
+                        <button
+                          onClick={() => clearFailed(o.id)}
+                          className="rounded-full border border-latte/20 px-3.5 py-2 text-latte/70"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </motion.li>
               );
             })}
           </AnimatePresence>
         </ul>
       )}
+
+      <AnimatePresence>
+        {sent && (
+          <motion.p
+            key={sent.key}
+            role="status"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-sm items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-medium text-black shadow-xl"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" /> {sent.text} ✓
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

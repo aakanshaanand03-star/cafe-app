@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminApp } from "@/components/admin/AdminApp";
+import { whatsAppApiConfig } from "@/lib/whatsapp-api";
 
 export const metadata: Metadata = {
   title: "Owner dashboard · Brew & Bloom",
@@ -14,6 +15,7 @@ export default function AdminPage() {
       accessCode={
         process.env.SITE_PRIVATE?.trim().toLowerCase() === "on" ? process.env.DEMO_ACCESS_CODE?.trim() || null : null
       }
+      autoWhatsApp={whatsAppApiConfig() !== null}
     />
   );
 }

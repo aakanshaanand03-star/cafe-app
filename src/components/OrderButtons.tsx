@@ -1,22 +1,17 @@
 "use client";
 
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart";
-import { WhatsAppIcon } from "@/components/icons";
 
 type Dish = Omit<CartItem, "qty">;
 
 /**
- * "Add to my cart" puts the dish in the cart list.
- * "Order now" puts the dish in the cart (if it isn't there yet) and opens the cart to send it on WhatsApp.
+ * Dishes are only ever added to the cart; ordering (and choosing how to pay) happens in the cart.
+ * Once the dish is in the cart, "View cart" opens it.
  */
 export function OrderButtons({ dish, size = "lg" }: { dish: Dish; size?: "lg" | "sm" }) {
   const cart = useCart();
   const qty = cart.items.find((i) => i.id === dish.id)?.qty ?? 0;
-  const orderNow = () => {
-    if (qty === 0) cart.add(dish);
-    cart.setOpen(true);
-  };
 
   if (size === "lg") {
     return (
@@ -28,13 +23,14 @@ export function OrderButtons({ dish, size = "lg" }: { dish: Dish; size?: "lg" | 
           {qty > 0 && <Check className="h-4 w-4" />}
           {qty > 0 ? `In cart (${qty}) · Add more` : "Add to my cart"}
         </button>
-        <button
-          onClick={orderNow}
-          aria-label={`Order ${dish.name} now`}
-          className="flex items-center gap-2 rounded-full border border-latte/30 px-6 py-3 text-sm text-cream transition-colors hover:border-[#25D366] hover:text-[#25D366]"
-        >
-          <WhatsAppIcon className="h-4 w-4" /> Order now
-        </button>
+        {qty > 0 && (
+          <button
+            onClick={() => cart.setOpen(true)}
+            className="flex items-center gap-2 rounded-full border border-latte/30 px-6 py-3 text-sm text-cream transition-colors hover:border-honey hover:text-honey"
+          >
+            <ShoppingBag className="h-4 w-4" /> View cart
+          </button>
+        )}
       </>
     );
   }
@@ -70,13 +66,6 @@ export function OrderButtons({ dish, size = "lg" }: { dish: Dish; size?: "lg" | 
           </button>
         </div>
       )}
-      <button
-        onClick={orderNow}
-        aria-label={`Order ${dish.name} now`}
-        className="flex h-9 items-center gap-1.5 rounded-full border border-latte/25 px-3.5 text-xs text-cream transition-colors hover:border-[#25D366] hover:text-[#25D366]"
-      >
-        <WhatsAppIcon className="h-3.5 w-3.5" /> Order now
-      </button>
     </div>
   );
 }

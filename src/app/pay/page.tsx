@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import QRCode from "qrcode";
 import { getCafeData } from "@/lib/data";
-import { upiLink } from "@/components/admin/cards";
+import { isDemoUpi, upiLink, upiQrPayload } from "@/lib/upi";
 
 export const metadata: Metadata = { title: "Pay your bill", robots: { index: false } };
 
@@ -47,8 +47,9 @@ async function Bill({ searchParams }: { searchParams: PageProps<"/pay">["searchP
   const note = [cafe.name, validTable && `Table ${validTable}`, validOrder && `#${validOrder}`]
     .filter(Boolean)
     .join(" ");
+  const demo = isDemoUpi(cafe.upi_id);
   const link = upiLink(cafe.upi_id, cafe.name, rupees, note);
-  const svg = await QRCode.toString(link, {
+  const svg = await QRCode.toString(upiQrPayload(cafe.upi_id, cafe.name, rupees, note), {
     type: "svg",
     margin: 0,
     errorCorrectionLevel: "M",
@@ -64,19 +65,27 @@ async function Bill({ searchParams }: { searchParams: PageProps<"/pay">["searchP
       </p>
       <p className="mt-4 font-display text-6xl text-foam tabular-nums">₹{rupees.toLocaleString("en-IN")}</p>
 
-      <a
-        href={link}
-        className="mt-6 flex w-full items-center justify-center rounded-full bg-honey py-4 text-lg font-medium text-espresso"
-      >
-        Pay ₹{rupees.toLocaleString("en-IN")} with a UPI app
-      </a>
-      <p className="mt-2 text-xs text-latte/50">Opens GPay, PhonePe, Paytm or BHIM with the amount filled in.</p>
+      {demo ? (
+        <p className="mt-6 rounded-2xl border border-honey/30 bg-honey/10 px-4 py-3 text-sm text-latte/80">
+          Demo website: this QR is an example and takes no real payment.
+        </p>
+      ) : (
+        <>
+          <a
+            href={link}
+            className="mt-6 flex w-full items-center justify-center rounded-full bg-honey py-4 text-lg font-medium text-espresso"
+          >
+            Pay ₹{rupees.toLocaleString("en-IN")} with a UPI app
+          </a>
+          <p className="mt-2 text-xs text-latte/50">Opens GPay, PhonePe, Paytm or BHIM with the amount filled in.</p>
+        </>
+      )}
 
       <div className="mx-auto mt-8 w-60 rounded-2xl bg-white p-5">
         {/* SVG made on the server by the qrcode library from the cafe's own UPI link. */}
         <div dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
-      <p className="mt-3 text-sm text-latte/70">Or scan this QR from another phone</p>
+      <p className="mt-3 text-sm text-latte/70">{demo ? "Demo QR" : "Or scan this QR from another phone"}</p>
       <p className="mt-6 text-xs text-latte/40">
         Paying {cafe.name} · {cafe.upi_id}
       </p>

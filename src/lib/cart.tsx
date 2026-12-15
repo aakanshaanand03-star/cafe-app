@@ -30,7 +30,7 @@ type CartContextValue = {
   /** Increments each time something is added, so the cart icon can bounce. */
   addedTick: number;
   lastAdded: string | null;
-  cafe: { id: string; name: string; phone: string | null };
+  cafe: { id: string; name: string; phone: string | null; upiId: string | null };
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -74,7 +74,7 @@ export function CartProvider({
   menu,
 }: {
   children: ReactNode;
-  cafe: { id: string; name: string; phone: string | null };
+  cafe: { id: string; name: string; phone: string | null; upiId: string | null };
   offers: Offer[];
   /** Dishes on sale now. A saved cart follows it: new prices apply, and sold-out or removed dishes drop out. */
   menu: LiveDish[];

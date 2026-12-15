@@ -135,7 +135,9 @@ export function CartDrawer() {
               </button>
             </header>
 
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            {/* Dishes, payment and the order button scroll together, so the button is always reachable. */}
+            <div className="flex flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div className="flex-1 px-6 py-4">
               {items.length === 0 ? (
                 <div className="grid h-full place-items-center text-center">
                   <div>
@@ -185,7 +187,7 @@ export function CartDrawer() {
             </div>
 
             {items.length > 0 && (
-              <footer className="border-t border-latte/10 px-6 py-5">
+              <footer className="border-t border-latte/10 px-6 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <CouponBox />
                 {discount > 0 && (
                   <dl className="mt-4 space-y-1 text-sm">
@@ -211,6 +213,7 @@ export function CartDrawer() {
                 </button>
               </footer>
             )}
+            </div>
           </motion.aside>
         </>
       )}

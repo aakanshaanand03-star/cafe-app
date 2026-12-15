@@ -12,6 +12,7 @@ import {
   LogOut,
   QrCode,
   Ticket,
+  Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
@@ -20,6 +21,7 @@ import { OffersEditor, type AdminOffer, type PickerDish } from "@/components/adm
 import { inputClass } from "@/components/admin/ui";
 import { TableQRCodes } from "@/components/admin/TableQRCodes";
 import { MenuEditor } from "@/components/admin/MenuEditor";
+import { Customers } from "@/components/admin/Customers";
 import { CustomerReplies } from "@/components/admin/CustomerReplies";
 import { OrdersBoard } from "@/components/admin/OrdersBoard";
 
@@ -110,7 +112,7 @@ function Login() {
   );
 }
 
-type Tab = "orders" | "menu" | "replies" | "offers" | "tables" | "account";
+type Tab = "orders" | "menu" | "customers" | "replies" | "offers" | "tables" | "account";
 
 function Dashboard({ session, accessCode }: { session: Session; accessCode: string | null }) {
   const supabase = getBrowserSupabase();
@@ -212,6 +214,7 @@ function Dashboard({ session, accessCode }: { session: Session; accessCode: stri
           [
             ["orders", "Orders", ClipboardList],
             ["menu", "Menu", UtensilsCrossed],
+            ["customers", "Customers", Users],
             ["replies", "Replies", MessageCircle],
             ["offers", "Offers", Ticket],
             ["tables", "Table QR", QrCode],
@@ -253,6 +256,8 @@ function Dashboard({ session, accessCode }: { session: Session; accessCode: stri
               await publish();
             }}
           />
+        ) : tab === "customers" ? (
+          <Customers cafeId={state.cafeId} cafeName={state.cafeName} />
         ) : tab === "replies" ? (
           <CustomerReplies cafeId={state.cafeId} />
         ) : tab === "tables" ? (

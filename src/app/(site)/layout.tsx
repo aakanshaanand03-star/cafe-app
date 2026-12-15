@@ -10,7 +10,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const { cafe, categories, items, offers } = await getCafeData();
   const menu = items.filter((i) => i.is_available).map(({ id, name, price }) => ({ id, name, price }));
   return (
-    <CartProvider cafe={{ id: cafe.id, name: cafe.name, phone: cafe.phone }} offers={offers} menu={menu}>
+    <CartProvider
+      cafe={{ id: cafe.id, name: cafe.name, phone: cafe.phone, upiId: cafe.upi_id }}
+      offers={offers}
+      menu={menu}
+    >
       <Navbar name={cafe.name} />
       {children}
       <Footer cafe={cafe} categories={categories} />

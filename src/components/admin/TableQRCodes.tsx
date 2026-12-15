@@ -107,8 +107,9 @@ export function TableQRCodes({
       </div>
       {message && <p className="mt-2 text-sm text-[#f0a58a] print:hidden">{message}</p>}
       <p className="mt-3 text-xs text-latte/50 print:hidden">
-        Stick one on each table. Customers scan, pick dishes and tap “Order now”; the order comes to your WhatsApp and
-        the Orders tab with the table number. Codes point to <span className="text-latte/80">{origin}</span>.
+        Stick one on each table. Customers scan, add dishes to the cart and tap “Place order”; the order comes to your
+        WhatsApp and the Orders tab with the table number. Codes point to{" "}
+        <span className="text-latte/80">{origin}</span>.
       </p>
 
       <ul className="print-area mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 print:mt-0 print:grid-cols-2 print:gap-6">

@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BellRing, Check, Image as ImageIcon, Loader2, Phone, X } from "lucide-react";
+import { Banknote, BellRing, Check, Clock, Image as ImageIcon, Loader2, Phone, Smartphone, X } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { formatPrice } from "@/lib/whatsapp";
-import { SITE_URL } from "@/lib/site";
 import { WhatsAppIcon } from "@/components/icons";
 import { drawThanksPoster } from "@/components/admin/cards";
 
@@ -16,6 +15,12 @@ type Order = {
   ref: string;
   table_no: number | null;
   customer_phone: string;
+  customer_name: string | null;
+  payment_method: "online" | "cash" | null;
+  is_paid: boolean;
+  paid_at: string | null;
+  prep_minutes: number | null;
+  confirmed_at: string | null;
   items: { id: string; name: string; price: number; qty: number }[];
   subtotal: number;
   coupon_code: string | null;
@@ -28,12 +33,14 @@ type CafeInfo = { name: string; instagram: string | null; place: string };
 
 const STATUS: Record<Status, { label: string; className: string }> = {
   new: { label: "New", className: "bg-honey text-espresso" },
-  confirmed: { label: "Confirmed", className: "bg-sky-400/20 text-sky-300" },
-  served: { label: "Served · unpaid", className: "bg-violet-400/20 text-violet-300" },
-  paid: { label: "Paid", className: "bg-veg/20 text-veg" },
+  confirmed: { label: "Preparing", className: "bg-sky-400/20 text-sky-300" },
+  served: { label: "Ready · at counter", className: "bg-violet-400/20 text-violet-300" },
+  paid: { label: "Completed", className: "bg-veg/20 text-veg" },
   cancelled: { label: "Cancelled", className: "bg-latte/10 text-latte/50" },
 };
 const ACTIVE: Status[] = ["new", "confirmed", "served"];
+/** Preparation times the owner can pick when confirming an order, in minutes. */
+const PREP_TIMES = [5, 10, 15, 20, 30, 45];
 
 const toOrder = (o: Record<string, unknown>) =>
   ({
@@ -60,18 +67,54 @@ function openChat(phone: string, text: string) {
   if (tab) tab.opener = null;
 }
 
-function messages(o: Order, cafe: CafeInfo) {
-  const site = SITE_URL ?? window.location.origin;
-  const pay = new URLSearchParams({ amount: String(Math.round(o.total)), order: o.ref });
-  if (o.table_no) pay.set("table", String(o.table_no));
+const clock = (d: Date) =>
+  d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const readyAt = (o: Order) =>
+  o.confirmed_at && o.prep_minutes ? new Date(new Date(o.confirmed_at).getTime() + o.prep_minutes * 60_000) : null;
+const hello = (o: Order) => (o.customer_name ? `Hi ${o.customer_name.split(" ")[0]}! ` : "Hi! ");
+
+/** The bill as WhatsApp text: dishes, coupon, total and how it's being paid. */
+function billText(o: Order, paid: boolean) {
+  return [
+    `🧾 *Bill · Order #${o.ref}*${o.table_no ? ` · Table ${o.table_no}` : ""}`,
+    ...o.items.map((it) => `• ${it.qty} × ${it.name} — ${formatPrice(Number(it.price) * it.qty)}`),
+    ...(o.coupon_code ? [`Coupon ${o.coupon_code}: −${formatPrice(o.discount)}`] : []),
+    `*Total: ${formatPrice(o.total)}*`,
+    paid
+      ? "💳 Paid online by UPI ✅"
+      : o.payment_method === "online"
+        ? "⏳ We're checking your UPI payment."
+        : `💵 Please pay ${formatPrice(o.total)} in cash at the counter.`,
+  ].join("\n");
+}
+
+/** What each step sends to the customer on WhatsApp. */
+function messages(o: Order, cafe: CafeInfo, opts: { minutes: number; paid: boolean }) {
+  const by = clock(new Date(Date.now() + opts.minutes * 60_000));
   return {
-    confirm: `✅ *Order #${o.ref} confirmed!*\n\nThank you for ordering at ${cafe.name}. We're preparing your food now${
-      o.table_no ? ` and will serve it at Table ${o.table_no} shortly` : ""
-    }. 🍽️`,
-    bill: `🍽️ Your food has been served${o.table_no ? ` at Table ${o.table_no}` : ""}. Enjoy your meal!\n\n🧾 *Your bill: ${formatPrice(
-      o.total,
-    )}*\nTap to pay with any UPI app (GPay, PhonePe, Paytm):\n${site}/pay?${pay}\n\nOr pay at the counter.`,
-    thanks: `💛 *Payment received, thank you!*\n\nThank you for spending your time with us at ${cafe.name}. We hope you enjoyed it. Visit again soon! ☕${
+    confirm: [
+      `✅ *Order #${o.ref} confirmed!*`,
+      "",
+      `${hello(o)}Thanks for your order at ${cafe.name} 🙏`,
+      `👨‍🍳 Your food is being prepared and will be ready in about *${opts.minutes} minutes* (by ${by}).`,
+      "",
+      billText(o, opts.paid),
+    ].join("\n"),
+    ready: [
+      `🍽️ *Your food is ready!* (Order #${o.ref})`,
+      "",
+      `${hello(o)}Kindly collect it from the counter.`,
+      ...(o.is_paid
+        ? []
+        : [
+            o.payment_method === "online"
+              ? `If your UPI payment didn't go through, please pay ${formatPrice(o.total)} in cash at the counter.`
+              : `Please pay ${formatPrice(o.total)} in cash at the counter.`,
+          ]),
+      "",
+      "Enjoy your meal! ☕",
+    ].join("\n"),
+    thanks: `💛 *Thank you for visiting ${cafe.name}!*\n\nWe hope you enjoyed your food. Visit again soon! ☕${
       cafe.instagram ? `\n\n📸 instagram.com/${cafe.instagram}` : ""
     }`,
   };
@@ -99,9 +142,11 @@ function chime() {
 }
 
 /**
- * Every order customers sent on WhatsApp in the last 24 hours, newest first: table, the customer's
- * WhatsApp number, dishes and total. New orders appear live with a chime. Each step button opens the
- * customer's chat with the right message typed in and moves the order along.
+ * Every order customers sent in the last 24 hours, newest first: who, table, WhatsApp number, dishes,
+ * total and how they're paying. New orders appear live with a chime. The steps:
+ * 1. Confirm: pick a preparation time; the customer gets "thanks, your food is being prepared" with the bill.
+ * 2. Food ready: the customer gets "kindly collect it from the counter" (and "pay in cash" if not paid).
+ * 3. Collected (and cash received): the order is completed; a thank-you message and poster can follow.
  */
 export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount: (n: number) => void }) {
   const supabase = getBrowserSupabase();
@@ -114,6 +159,9 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   // Orders paid just now stay on the to-do list until "Done", so the poster can still be sent.
   const [justPaid, setJustPaid] = useState<ReadonlySet<string>>(() => new Set());
+  // Per new order: the preparation time picked, and (for UPI orders) whether the money has arrived.
+  const [prep, setPrep] = useState<Record<string, number>>({});
+  const [upiSeen, setUpiSeen] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -174,25 +222,48 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
   const newCount = orders?.filter((o) => o.status === "new").length ?? 0;
   useEffect(() => onNewCount(newCount), [newCount, onNewCount]);
 
-  const setStatus = async (order: Order, status: Status) => {
+  const save = async (order: Order, changes: Partial<Order>) => {
     setBusyId(order.id);
     setFresh((set) => {
       const next = new Set(set);
       next.delete(order.id);
       return next;
     });
-    const { data, error } = await supabase.from("orders").update({ status }).eq("id", order.id).select().single();
+    const { data, error } = await supabase.from("orders").update(changes).eq("id", order.id).select().single();
     if (!error && data) setOrders((list) => (list ?? []).map((o) => (o.id === order.id ? toOrder(data) : o)));
     setBusyId(null);
   };
+  const paidNow = () => ({ is_paid: true, paid_at: new Date().toISOString() });
 
-  /** Open the customer's chat with the step's message, then move the order to its next status. */
-  const step = (order: Order, kind: "confirm" | "bill" | "thanks", next: Status) => {
+  /** Step 1: tell the customer it's being prepared (with the time and the bill). */
+  const confirm = (order: Order) => {
     if (!cafe) return;
-    openChat(order.customer_phone, messages(order, cafe)[kind]);
-    if (next === "paid") setJustPaid((set) => new Set(set).add(order.id));
-    setStatus(order, next);
+    const minutes = prep[order.id] ?? 15;
+    const paid = order.payment_method === "online" && !!upiSeen[order.id];
+    openChat(order.customer_phone, messages(order, cafe, { minutes, paid }).confirm);
+    save(order, {
+      status: "confirmed",
+      prep_minutes: minutes,
+      confirmed_at: new Date().toISOString(),
+      ...(paid ? paidNow() : {}),
+    });
   };
+
+  /** Step 2: tell the customer to collect the food from the counter. */
+  const ready = (order: Order) => {
+    if (!cafe) return;
+    openChat(order.customer_phone, messages(order, cafe, { minutes: 0, paid: order.is_paid }).ready);
+    save(order, { status: "served" });
+  };
+
+  /** Step 3: picked up (and paid). Stays on the list until "Done" so thanks can still be sent. */
+  const complete = (order: Order) => {
+    setJustPaid((set) => new Set(set).add(order.id));
+    save(order, { status: "paid", ...(order.is_paid ? {} : paidNow()) });
+  };
+
+  const sayThanks = (order: Order) =>
+    cafe && openChat(order.customer_phone, messages(order, cafe, { minutes: 0, paid: true }).thanks);
 
   const sharePoster = async () => {
     if (!cafe) return;
@@ -227,7 +298,7 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
   const shown = inView.filter((o) =>
     tableFilter === "all" ? true : tableFilter === "none" ? o.table_no === null : o.table_no === tableFilter,
   );
-  const sales = orders.filter((o) => o.status === "paid").reduce((sum, o) => sum + o.total, 0);
+  const sales = orders.filter((o) => o.is_paid && o.status !== "cancelled").reduce((sum, o) => sum + o.total, 0);
   const chip = (active: boolean) =>
     `shrink-0 rounded-full border px-3.5 py-1.5 text-xs ${active ? "border-honey bg-honey/10 text-honey" : "border-latte/15 text-latte/70"}`;
 
@@ -284,7 +355,7 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
       )}
 
       <p className="mt-3 flex items-center gap-1.5 text-xs text-latte/45">
-        <BellRing className="h-3.5 w-3.5" /> Orders appear here as customers send them on WhatsApp. Keep this page open.
+        <BellRing className="h-3.5 w-3.5" /> New orders appear here with a chime. Keep this page open.
       </p>
 
       {shown.length === 0 ? (
@@ -312,6 +383,7 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-display text-3xl leading-none text-foam">{where(o)}</p>
+                      {o.customer_name && <p className="mt-1.5 text-sm text-foam">{o.customer_name}</p>}
                       <p className="mt-1 text-xs text-latte/50">
                         Order #{o.ref} · {timeAgo(o.created_at, now)}
                       </p>
@@ -323,15 +395,18 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                     </span>
                   </div>
 
-                  <a
-                    href={`https://wa.me/91${o.customer_phone}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#25D366]/10 px-3 py-1.5 text-sm text-[#5ee08f] tabular-nums"
-                    aria-label={`Open WhatsApp chat with ${prettyPhone(o.customer_phone)}`}
-                  >
-                    <Phone className="h-3.5 w-3.5" /> {prettyPhone(o.customer_phone)}
-                  </a>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <a
+                      href={`https://wa.me/91${o.customer_phone}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#25D366]/10 px-3 py-1.5 text-sm text-[#5ee08f] tabular-nums"
+                      aria-label={`Open WhatsApp chat with ${prettyPhone(o.customer_phone)}`}
+                    >
+                      <Phone className="h-3.5 w-3.5" /> {prettyPhone(o.customer_phone)}
+                    </a>
+                    <PaymentBadge order={o} />
+                  </div>
 
                   <ul className="mt-3 space-y-1 text-sm">
                     {o.items.map((it) => (
@@ -350,30 +425,82 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                     <span className="font-display text-xl text-foam tabular-nums">{formatPrice(o.total)}</span>
                   </div>
 
+                  {o.status === "confirmed" && <ReadyBy order={o} now={now} />}
+
+                  {o.status === "new" && (
+                    <div className="mt-4 space-y-3 rounded-xl bg-black/25 p-3">
+                      <div>
+                        <p className="mb-1.5 flex items-center gap-1.5 text-xs text-latte/70">
+                          <Clock className="h-3.5 w-3.5" /> Ready in
+                        </p>
+                        <div
+                          className="flex flex-wrap gap-1.5"
+                          role="group"
+                          aria-label={`Preparation time for ${o.ref}`}
+                        >
+                          {PREP_TIMES.map((m) => (
+                            <button
+                              key={m}
+                              onClick={() => setPrep((p) => ({ ...p, [o.id]: m }))}
+                              aria-pressed={(prep[o.id] ?? 15) === m}
+                              className={chip((prep[o.id] ?? 15) === m)}
+                            >
+                              {m} min
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {o.payment_method === "online" && (
+                        <label className="flex items-start gap-2.5 text-xs text-latte/80">
+                          <input
+                            type="checkbox"
+                            checked={!!upiSeen[o.id]}
+                            onChange={(e) => setUpiSeen((u) => ({ ...u, [o.id]: e.target.checked }))}
+                            className="mt-0.5 h-4 w-4 accent-[#e6b15e]"
+                          />
+                          <span>
+                            I&apos;ve received {formatPrice(o.total)} in my UPI app
+                            <span className="block text-latte/45">Leave unticked if it hasn&apos;t arrived yet.</span>
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  )}
+
                   {ACTIVE.includes(o.status) && (
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        disabled={busy || !cafe}
-                        onClick={() =>
-                          o.status === "new"
-                            ? step(o, "confirm", "confirmed")
-                            : o.status === "confirmed"
-                              ? step(o, "bill", "served")
-                              : step(o, "thanks", "paid")
-                        }
-                        className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 py-2.5 text-sm font-medium text-black disabled:opacity-60"
-                      >
-                        <WhatsAppIcon className="h-4 w-4" />
-                        {o.status === "new"
-                          ? "Confirm order"
-                          : o.status === "confirmed"
-                            ? "Food served · send bill"
-                            : "Payment received · say thanks"}
-                      </button>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {o.status === "served" ? (
+                        <button
+                          disabled={busy}
+                          onClick={() => complete(o)}
+                          className="flex flex-1 items-center justify-center gap-2 rounded-full bg-veg px-3 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                        >
+                          <Check className="h-4 w-4" />
+                          {o.is_paid ? "Collected · complete" : `Cash ${formatPrice(o.total)} received · complete`}
+                        </button>
+                      ) : (
+                        <button
+                          disabled={busy || !cafe}
+                          onClick={() => (o.status === "new" ? confirm(o) : ready(o))}
+                          className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 py-2.5 text-sm font-medium text-black disabled:opacity-60"
+                        >
+                          <WhatsAppIcon className="h-4 w-4" />
+                          {o.status === "new" ? "Confirm · send time & bill" : "Food ready · tell customer"}
+                        </button>
+                      )}
+                      {o.status === "confirmed" && !o.is_paid && (
+                        <button
+                          disabled={busy}
+                          onClick={() => save(o, paidNow())}
+                          className="rounded-full border border-latte/20 px-3 py-2.5 text-xs text-latte/80 hover:border-veg hover:text-veg"
+                        >
+                          Mark paid
+                        </button>
+                      )}
                       {o.status !== "served" && (
                         <button
                           onClick={() =>
-                            window.confirm(`Cancel order #${o.ref} (${where(o)})?`) && setStatus(o, "cancelled")
+                            window.confirm(`Cancel order #${o.ref} (${where(o)})?`) && save(o, { status: "cancelled" })
                           }
                           disabled={busy}
                           aria-label={`Cancel order ${o.ref}`}
@@ -387,10 +514,17 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
                   {o.status === "paid" && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
+                        onClick={() => sayThanks(o)}
+                        disabled={!cafe}
+                        className="flex items-center gap-2 rounded-full border border-[#25D366]/50 px-4 py-2 text-xs text-[#5ee08f]"
+                      >
+                        <WhatsAppIcon className="h-3.5 w-3.5" /> Say thanks
+                      </button>
+                      <button
                         onClick={sharePoster}
                         className="flex items-center gap-2 rounded-full border border-latte/20 px-4 py-2 text-xs text-latte hover:border-honey hover:text-honey"
                       >
-                        <ImageIcon className="h-3.5 w-3.5" /> Send thank-you poster
+                        <ImageIcon className="h-3.5 w-3.5" /> Thank-you poster
                       </button>
                       {justPaid.has(o.id) && (
                         <button
@@ -415,5 +549,42 @@ export function OrdersBoard({ cafeId, onNewCount }: { cafeId: string; onNewCount
         </ul>
       )}
     </div>
+  );
+}
+
+/** How the customer is paying, and whether the money is in. */
+function PaymentBadge({ order: o }: { order: Order }) {
+  if (!o.payment_method) return null;
+  const online = o.payment_method === "online";
+  const Icon = online ? Smartphone : Banknote;
+  const text = o.is_paid
+    ? `${online ? "UPI" : "Cash"} · paid ✓`
+    : online
+      ? "UPI · check your UPI app"
+      : "Cash · collect at counter";
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ${
+        o.is_paid ? "bg-veg/15 text-veg" : "bg-honey/15 text-honey"
+      }`}
+    >
+      <Icon className="h-3.5 w-3.5" /> {text}
+    </span>
+  );
+}
+
+/** "Ready by 7:45 PM · 8 min left", turning red once the promised time has passed. */
+function ReadyBy({ order, now }: { order: Order; now: number }) {
+  const at = readyAt(order);
+  if (!at) return null;
+  const left = Math.round((at.getTime() - now) / 60_000);
+  return (
+    <p
+      className={`mt-3 flex items-center gap-1.5 text-sm ${left < 0 ? "text-[#f0a58a]" : "text-sky-300"}`}
+      aria-live="polite"
+    >
+      <Clock className="h-4 w-4" /> Ready by {clock(at)} ·{" "}
+      {left > 0 ? `${left} min left` : left === 0 ? "due now" : `${-left} min late`}
+    </p>
   );
 }

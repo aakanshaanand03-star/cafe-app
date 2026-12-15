@@ -1,4 +1,7 @@
 import QRCode from "qrcode";
+import { upiQrPayload } from "@/lib/upi";
+
+export { upiLink } from "@/lib/upi";
 
 /** Images the owner sends to customers on WhatsApp, drawn in the browser (4:5, the size WhatsApp shows best). */
 const W = 1080;
@@ -12,12 +15,6 @@ const COLOR = {
 };
 const SERIF = '"Fraunces Variable", Georgia, serif';
 const SANS = '"Inter Variable", system-ui, sans-serif';
-
-/** A UPI payment link; any UPI app (GPay, PhonePe, Paytm, BHIM) opens it with the amount filled in. */
-export function upiLink(upiId: string, payee: string, amount: number, note: string) {
-  const params = new URLSearchParams({ pn: payee, am: amount.toFixed(2), cu: "INR", tn: note });
-  return `upi://pay?pa=${upiId}&${params.toString().replace(/\+/g, "%20")}`;
-}
 
 async function setup() {
   await Promise.all([
@@ -84,7 +81,7 @@ export async function drawBillCard(o: { cafeName: string; upiId: string; table: 
   const qr = document.createElement("canvas");
   await QRCode.toCanvas(
     qr,
-    upiLink(o.upiId, o.cafeName, o.amount, o.table ? `${o.cafeName} Table ${o.table}` : o.cafeName),
+    upiQrPayload(o.upiId, o.cafeName, o.amount, o.table ? `${o.cafeName} Table ${o.table}` : o.cafeName),
     { width: box - 70, margin: 0, errorCorrectionLevel: "M", color: { dark: "#1a120bff", light: "#ffffffff" } },
   );
   ctx.drawImage(qr, x + 35, y + 35, box - 70, box - 70);

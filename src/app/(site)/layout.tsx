@@ -7,9 +7,10 @@ import { CartDrawer, CartToast } from "@/components/CartDrawer";
 
 /** The customer-facing site: header, cart and footer around every page. */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const { cafe, categories, offers } = await getCafeData();
+  const { cafe, categories, items, offers } = await getCafeData();
+  const menu = items.filter((i) => i.is_available).map(({ id, name, price }) => ({ id, name, price }));
   return (
-    <CartProvider cafe={{ id: cafe.id, name: cafe.name, phone: cafe.phone }} offers={offers}>
+    <CartProvider cafe={{ id: cafe.id, name: cafe.name, phone: cafe.phone }} offers={offers} menu={menu}>
       <Navbar name={cafe.name} />
       {children}
       <Footer cafe={cafe} categories={categories} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
@@ -15,13 +15,30 @@ const SECTIONS = [
   ["/#visit", "Visit"],
 ] as const;
 
+function CurrentMenuLink() {
+  return <MenuLink active={usePathname().startsWith("/menu")} />;
+}
+
+function MenuLink({ active }: { active: boolean }) {
+  return (
+    <Link
+      href="/menu"
+      aria-current={active ? "page" : undefined}
+      className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs tracking-[0.2em] uppercase transition-colors ${
+        active ? "border-honey text-honey" : "border-latte/20 text-latte hover:border-honey hover:text-honey"
+      }`}
+    >
+      <BookOpen className="h-4 w-4" />
+      Menu
+    </Link>
+  );
+}
+
 export function Navbar({ name }: { name: string }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => setSolid(y > 40));
   const { count, setOpen, addedTick } = useCart();
-  const path = usePathname();
-  const onMenu = path.startsWith("/menu");
   const table = useTable();
 
   return (
@@ -46,16 +63,10 @@ export function Navbar({ name }: { name: string }) {
         </ul>
         <div className="flex items-center gap-2 sm:gap-3">
           {table && <TableChip table={table} className="hidden lg:flex" />}
-          <Link
-            href="/menu"
-            aria-current={onMenu ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs tracking-[0.2em] uppercase transition-colors ${
-              onMenu ? "border-honey text-honey" : "border-latte/20 text-latte hover:border-honey hover:text-honey"
-            }`}
-          >
-            <BookOpen className="h-4 w-4" />
-            Menu
-          </Link>
+          {/* Only this link reads the address, so pages can still be prebuilt (and rebuilt after the owner saves). */}
+          <Suspense fallback={<MenuLink active={false} />}>
+            <CurrentMenuLink />
+          </Suspense>
           <motion.button
             key={addedTick}
             onClick={() => setOpen(true)}

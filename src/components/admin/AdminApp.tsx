@@ -3,12 +3,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
-import { ClipboardList, ExternalLink, MessageCircle, KeyRound, Loader2, LogOut, QrCode, Ticket } from "lucide-react";
+import {
+  ClipboardList,
+  ExternalLink,
+  MessageCircle,
+  KeyRound,
+  Loader2,
+  LogOut,
+  QrCode,
+  Ticket,
+  UtensilsCrossed,
+} from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
 import { publishChanges } from "@/app/admin/actions";
 import { OffersEditor, type AdminOffer, type PickerDish } from "@/components/admin/OffersEditor";
 import { inputClass } from "@/components/admin/ui";
 import { TableQRCodes } from "@/components/admin/TableQRCodes";
+import { MenuEditor } from "@/components/admin/MenuEditor";
 import { CustomerReplies } from "@/components/admin/CustomerReplies";
 import { OrdersBoard } from "@/components/admin/OrdersBoard";
 
@@ -99,7 +110,7 @@ function Login() {
   );
 }
 
-type Tab = "orders" | "replies" | "offers" | "tables" | "account";
+type Tab = "orders" | "menu" | "replies" | "offers" | "tables" | "account";
 
 function Dashboard({ session, accessCode }: { session: Session; accessCode: string | null }) {
   const supabase = getBrowserSupabase();
@@ -200,6 +211,7 @@ function Dashboard({ session, accessCode }: { session: Session; accessCode: stri
         {(
           [
             ["orders", "Orders", ClipboardList],
+            ["menu", "Menu", UtensilsCrossed],
             ["replies", "Replies", MessageCircle],
             ["offers", "Offers", Ticket],
             ["tables", "Table QR", QrCode],
@@ -233,7 +245,15 @@ function Dashboard({ session, accessCode }: { session: Session; accessCode: stri
           </div>
         ) : state.status === "error" ? (
           <p className="rounded-2xl border border-latte/15 p-5 text-latte/80">{state.message}</p>
-        ) : tab === "orders" ? null : tab === "replies" ? (
+        ) : tab === "orders" ? null : tab === "menu" ? (
+          <MenuEditor
+            cafeId={state.cafeId}
+            onSaved={async () => {
+              await load();
+              await publish();
+            }}
+          />
+        ) : tab === "replies" ? (
           <CustomerReplies cafeId={state.cafeId} />
         ) : tab === "tables" ? (
           <TableQRCodes

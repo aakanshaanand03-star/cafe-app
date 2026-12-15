@@ -6,6 +6,8 @@ import { evaluateCoupon, type CouponResult } from "@/lib/coupons";
 
 export type CartItem = { id: string; name: string; price: number; isVeg: boolean; image: string | null; qty: number };
 type NewItem = Omit<CartItem, "qty">;
+/** What the menu says right now about each dish a customer can order. */
+export type LiveDish = { id: string; name: string; price: number };
 
 type CartContextValue = {
   items: CartItem[];
@@ -69,12 +71,22 @@ export function CartProvider({
   children,
   cafe,
   offers,
+  menu,
 }: {
   children: ReactNode;
   cafe: { id: string; name: string; phone: string | null };
   offers: Offer[];
+  /** Dishes on sale now. A saved cart follows it: new prices apply, and sold-out or removed dishes drop out. */
+  menu: LiveDish[];
 }) {
-  const items = useSyncExternalStore(store.subscribe, store.get, () => EMPTY);
+  const saved = useSyncExternalStore(store.subscribe, store.get, () => EMPTY);
+  const items = useMemo(() => {
+    const live = new Map(menu.map((d) => [d.id, d]));
+    return saved.flatMap((i) => {
+      const dish = live.get(i.id);
+      return dish ? [{ ...i, name: dish.name, price: dish.price }] : [];
+    });
+  }, [saved, menu]);
   const couponCode = useSyncExternalStore(couponStore.subscribe, couponStore.get, () => null);
   const [isOpen, setOpen] = useState(false);
   const [addedTick, setAddedTick] = useState(0);
@@ -104,11 +116,11 @@ export function CartProvider({
 
   const applyCoupon = useCallback(
     (code: string) => {
-      const result = evaluateCoupon(code, offers, store.get());
+      const result = evaluateCoupon(code, offers, items);
       if (result.ok) couponStore.set(() => result.offer.code);
       return result;
     },
-    [offers],
+    [offers, items],
   );
   const removeCoupon = useCallback(() => couponStore.set(() => null), []);
 
